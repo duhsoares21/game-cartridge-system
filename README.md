@@ -12,7 +12,7 @@ artwork, and **PLAY** opens it on the store where it is installed. The floppy ho
 | Project | Purpose |
 |---|---|
 | `src/GameCartridge.Core` | Cartridge format, validation, session/launch state machines, cache, config, logging. No UI or Windows dependencies. |
-| `src/GameCartridge.Windows` | `WM_DEVICECHANGE` + shell media notifications, drive inventory, Steam launcher, audio, toasts, single instance. |
+| `src/GameCartridge.Windows` | `WM_DEVICECHANGE` + shell media notifications, drive inventory, Steam/Xbox/Epic launchers, audio, toasts, single instance. |
 | `src/GameCartridge.Launcher` | Avalonia launcher (`GameCartridge.exe`). |
 | `src/GameCartridge.Cli` | `validate`, `inspect`, `list`, `watch`. |
 | `tools/GameCartridge.UiSnapshots` | Renders every launcher screen to PNG (headless) for visual review. |
@@ -53,4 +53,5 @@ Launcher options: `--verbose` (trace logging), `--tray` (start hidden in the not
 - Phase 0 — detection, reading, Steam launch: done
 - Phase 1 — full cartridge format, validation, state machine, cache, audio: done
 - Phase 2 — Avalonia launcher: done
-- Phase 3 — Writer, Phase 4 — Xbox/Epic/Direct launchers, Phase 5 — physical collection, Phase 6 — polish: pending
+- Store launchers — Steam, Xbox, Epic: done (Direct pending)
+- Phase 3 — Writer, Phase 5 — physical collection, Phase 6 — polish: pending

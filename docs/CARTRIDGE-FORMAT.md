@@ -154,7 +154,7 @@ Formato do id em cada loja:
 
 - O app detecta em quais dessas lojas o jogo está **instalado**. Se estiver em mais de uma, aparece um seletor de loja perto do Play.
 - Uma plataforma desconhecida (ex.: `gog`) é ignorada com aviso, mas é preciso pelo menos uma suportada.
-- Na fase atual, **só a Steam abre jogos**. Xbox, Epic e Direct entram na Fase 4, e o formato já está pronto para elas.
+- **Steam, Xbox e Epic** abrem jogos. `direct` (executável local) ainda não está implementado.
 
 #### `artwork`
 

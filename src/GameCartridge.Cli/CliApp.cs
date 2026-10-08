@@ -51,7 +51,7 @@ internal static class CliApp
                   Lists the GCART files with sizes, then the metadata.
               GameCartridge.Cli watch [--drives A:,B:] [--launch] [--verbose]
                   Listens for cartridge insertion/removal (no polling) and prints what it reads.
-                  --launch   launch the game through Steam when a valid cartridge is inserted.
+                  --launch   launch the game (Steam, Xbox or Epic) when a valid cartridge is inserted.
             """);
     }
 }
@@ -87,7 +87,7 @@ internal static class WatchCommand
 
         using var log = new TextLog(level, null, Console.WriteLine);
         var reader = new CartridgeReader(PhysicalFileSystem.Instance, log);
-        var registry = new GameLauncherRegistry([new SteamLauncher(log)]);
+        var registry = new GameLauncherRegistry([new SteamLauncher(log), new XboxLauncher(log), new EpicLauncher(log)]);
         var inventory = new WindowsDriveInventory();
         var gate = new SemaphoreSlim(1, 1);
 

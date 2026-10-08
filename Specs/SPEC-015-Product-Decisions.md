@@ -60,3 +60,14 @@ spec, **this document wins**.
 ## 6. Packaging (amends SPEC-013)
 
 - For now: a plain executable, no installer.
+
+## 7. Store Launchers (amends SPEC-008)
+
+| Store | Installed check | Launch | Running / exit |
+|---|---|---|---|
+| Steam | `HKCU\Software\Valve\Steam\Apps\<id>\Installed`, library manifests | `steam://rungameid/<id>` | `RunningAppID` registry value (`RegNotifyChangeKeyValue`) |
+| Xbox | user's installed packages (`PackageManager`) by Package Family Name | `IApplicationActivationManager.ActivateApplication(AUMID)` | processes of that package; exit via process handles |
+| Epic | launcher manifests `%ProgramData%\Epic\EpicGamesLauncher\Data\Manifests\*.item` | `com.epicgames.launcher://apps/<ns>:<catalogItemId>:<AppName>?action=launch&silent=true` | processes under `InstallLocation`; exit via process handles |
+
+Finding a game process that a store starts has no event available without admin rights, so start
+detection uses a bounded series of checks (1, 2, 4, 8… s up to the start timeout). Exit is event-driven.

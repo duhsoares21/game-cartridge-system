@@ -1,9 +1,11 @@
 using GameCartridge.Core.Devices;
 using GameCartridge.Core.Format;
 using GameCartridge.Core.IO;
+using GameCartridge.Core.Launching;
 using GameCartridge.Core.Logging;
 using GameCartridge.Core.Model;
 using GameCartridge.Core.Reading;
+using GameCartridge.Windows.Launchers;
 
 namespace GameCartridge.Cli;
 
@@ -59,8 +61,12 @@ internal static class InspectCommands
         Row("Publisher", c.Game.Publisher);
         Row("Release date", c.Game.ReleaseDate?.ToDisplayString());
         Row("Genre", c.Game.Genre);
+        var launchers = new GameLauncherRegistry([new SteamLauncher(NullLog.Instance), new XboxLauncher(NullLog.Instance), new EpicLauncher(NullLog.Instance)]);
         for (var i = 0; i < c.Origins.Count; i++)
-            Row(i == 0 ? "Origin" : "", $"{Platforms.DisplayName(c.Origins[i].Type)}  ({c.Origins[i].Type})  id={c.Origins[i].Id}");
+        {
+            var availability = launchers.Resolve(c.Origins[i])?.CheckAvailability(c.Origins[i]).ToString() ?? "not supported";
+            Row(i == 0 ? "Origin" : "", $"{Platforms.DisplayName(c.Origins[i].Type)}  id={c.Origins[i].Id}  [{availability} on this PC]");
+        }
         Row("Banner", c.Artwork.Banner);
         Row("Label", c.Artwork.Label);
         Row("Logo", c.Artwork.Logo);

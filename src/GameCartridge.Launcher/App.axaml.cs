@@ -86,7 +86,7 @@ public partial class App : Application
             new WindowsDeviceMonitor(log), new WindowsDriveInventory(), reader, library, fileSystem,
             dispatcher, () => config.Drives, log);
 
-        var launchers = new GameLauncherRegistry([new SteamLauncher(log)]);
+        var launchers = new GameLauncherRegistry([new SteamLauncher(log), new XboxLauncher(log), new EpicLauncher(log)]);
         var launch = new LaunchSession(launchers, library, dispatcher, log,
             () => TimeSpan.FromSeconds(config.Launch.CountdownSeconds),
             () => TimeSpan.FromSeconds(config.Launch.StartTimeoutSeconds));
