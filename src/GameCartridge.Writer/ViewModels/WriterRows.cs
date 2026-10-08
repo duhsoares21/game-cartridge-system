@@ -8,6 +8,8 @@ namespace GameCartridge.Writer.ViewModels;
 
 public sealed record PlatformOption(string Id, string Name)
 {
+    public Avalonia.Media.Geometry Icon => GameCartridge.Launcher.Infrastructure.PlatformIcons.Get(Id);
+
     public static IReadOnlyList<PlatformOption> All { get; } =
         Platforms.Supported.Select(p => new PlatformOption(p, Platforms.DisplayName(p))).ToList();
 

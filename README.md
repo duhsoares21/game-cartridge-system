@@ -57,7 +57,7 @@ Launcher options: `--verbose` (trace logging), `--tray` (start hidden; used by "
 Publish self-contained single-file executables:
 
 ```bash
-dotnet publish src/GameCartridge.Launcher -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/1.1.0
+dotnet publish src/GameCartridge.Launcher -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/1.1.1
 ```
 
 ## Local data
@@ -86,4 +86,6 @@ All roadmap phases (SPEC-014) are implemented:
 - Phase 6 — shelf view, collection search/sort/stats, settings, ambient theming, transitions, process tracking
 
 Not implemented (optional in SPEC-001): screenshots, achievements, animated artwork, emulator integrations,
-installer. Store icons are shown as text until official icon files are provided.
+installer.
+
+Store logos (Steam, Xbox, Epic Games) are vector paths from [Simple Icons](https://simpleicons.org) (CC0); the logos are trademarks of their owners and are used only to identify the store a game launches from.

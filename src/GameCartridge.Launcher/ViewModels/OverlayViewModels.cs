@@ -66,6 +66,15 @@ public sealed class LaunchViewModel : ObservableObject
 
     public TimeSpan Countdown => _countdown;
 
+    private Infrastructure.PlatformBadge? _platform;
+
+    /// <summary>Store the game is being launched from.</summary>
+    public Infrastructure.PlatformBadge? Platform
+    {
+        get => _platform;
+        private set => SetProperty(ref _platform, value);
+    }
+
     public void Apply(LaunchSnapshot snapshot, CartridgeViewModel? cartridge)
     {
         var startingCountdown = snapshot.State == LaunchState.Countdown && State != LaunchState.Countdown;
@@ -76,6 +85,8 @@ public sealed class LaunchViewModel : ObservableObject
         }
 
         _countdown = snapshot.Countdown;
+        if (snapshot.Origin is { } origin)
+            Platform = Infrastructure.PlatformBadge.For(origin.Type);
         State = snapshot.State;
         OnPropertyChanged(nameof(SubText));
 

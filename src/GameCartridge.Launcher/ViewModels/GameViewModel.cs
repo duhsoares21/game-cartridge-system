@@ -295,6 +295,7 @@ public sealed class OriginOptionViewModel : ObservableObject
         Availability = availability;
         IsLaunchable = hasLauncher && availability is GameAvailability.Installed or GameAvailability.Unknown;
         DisplayName = Platforms.DisplayName(origin.Type);
+        Icon = Infrastructure.PlatformIcons.Get(origin.Type);
         StatusText = !hasLauncher
             ? $"{DisplayName} support is coming soon"
             : availability switch
@@ -315,6 +316,8 @@ public sealed class OriginOptionViewModel : ObservableObject
     public string DisplayName { get; }
 
     public string DisplayNameUpper => DisplayName.ToUpperInvariant();
+
+    public Avalonia.Media.Geometry Icon { get; }
 
     public string StatusText { get; }
 

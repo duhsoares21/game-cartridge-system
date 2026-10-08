@@ -36,6 +36,7 @@ public sealed class CartridgeViewModel : ObservableObject
         Publisher = game.Publisher?.ToUpperInvariant();
         Developer = game.Developer?.ToUpperInvariant();
         PlatformsText = string.Join("  ·  ", cartridge.Origins.Select(o => Platforms.DisplayName(o.Type).ToUpperInvariant()));
+        PlatformBadges = cartridge.Origins.Select(o => PlatformBadge.For(o.Type)).ToList();
 
         var accent = AccentPalette.ResolveAccent(cartridge.Appearance?.AccentColor);
         AccentColor = accent.ToColor();
@@ -106,6 +107,8 @@ public sealed class CartridgeViewModel : ObservableObject
     public bool HasDeveloper => Developer is not null;
 
     public string PlatformsText { get; }
+
+    public IReadOnlyList<PlatformBadge> PlatformBadges { get; }
 
     public string LaunchHint => $"PRESS TO LAUNCH {TitleUpper}";
 

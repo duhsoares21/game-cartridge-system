@@ -46,7 +46,7 @@ var inventory = new SnapshotInventory();
 var dispatcher = new AvaloniaUiDispatcher();
 var sessions = new CartridgeSessionManager(monitor, inventory, new CartridgeReader(PhysicalFileSystem.Instance, log), library,
     PhysicalFileSystem.Instance, dispatcher, () => config.Drives, log, resolveRoot: inventory.Resolve);
-var launchers = new GameLauncherRegistry([new SnapshotLauncher()]);
+var launchers = new GameLauncherRegistry([new SnapshotLauncher(), new SnapshotLauncher(Platforms.Xbox)]);
 var launch = new LaunchSession(launchers, library, dispatcher, log, () => TimeSpan.FromSeconds(30), () => TimeSpan.FromSeconds(30));
 var services = new AppServices(config, log, library, sessions, launchers, launch,
     new CartridgeAudioController(new NullSoundPlayer(), () => config.Audio, log), new SnapshotNotifier(), "1.0.0");
@@ -203,9 +203,9 @@ internal sealed class SnapshotInventory : IDriveInventory
     public bool IsRemovable(string drive) => true;
 }
 
-internal sealed class SnapshotLauncher : IGameLauncher
+internal sealed class SnapshotLauncher(string originType = Platforms.Steam) : IGameLauncher
 {
-    public string OriginType => Platforms.Steam;
+    public string OriginType => originType;
     public GameAvailability CheckAvailability(GameOrigin origin) => GameAvailability.Installed;
     public Task<LaunchResult> LaunchAsync(GameOrigin origin, CancellationToken cancellationToken) => Task.FromResult(LaunchResult.Ok());
 }

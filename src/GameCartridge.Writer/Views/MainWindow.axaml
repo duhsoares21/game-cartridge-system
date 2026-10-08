@@ -131,7 +131,16 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:OriginRowViewModel">
                   <Grid ColumnDefinitions="130,8,*,8,Auto" Margin="0,0,0,8">
-                    <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Platform}" HorizontalAlignment="Stretch" />
+                    <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Platform}" HorizontalAlignment="Stretch">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PlatformOption">
+                          <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Path Data="{Binding Icon}" Fill="#C9D3E3" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                          </StackPanel>
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
                     <StackPanel Grid.Column="2">
                       <TextBox Text="{Binding Id}" Watermark="{Binding IdHint}" />
                       <TextBlock Text="{Binding Status}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="2,3,0,0" />
