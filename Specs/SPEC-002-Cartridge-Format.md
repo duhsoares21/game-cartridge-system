@@ -1,8 +1,8 @@
 # GCS-002 — Physical Cartridge Format Specification
 
-**Format:** GCS Cartridge v1  
+**Format:** GCS Cartridge v1 (revised 2026-10-08, see SPEC-015)  
 **Physical medium:** FAT12 3½-inch floppy  
-**Preferred capacity:** 1.44 MB
+**Preferred capacity:** 1.44 MB (1,457,664 usable bytes)
 
 ## 1. Directory Layout
 
@@ -10,163 +10,186 @@ Every cartridge uses:
 
     A:\
     └── GCART\
-        ├── cartridge.json
-        ├── banner.jpg
-        └── insert.wav
+        ├── cartridge.json   required
+        ├── banner.jpg       required — 1850 × 500 px (3.7:1)
+        ├── label.jpg        required — 660 × 510 px (floppy sticker)
+        ├── logo.png         required — transparent PNG, up to 1200 × 400 px
+        ├── bg.jpg           optional — 1920 × 1080 px (launch screen)
+        └── theme.mp3        optional — audio (sfx or bgm)
 
-Optional root files are ignored by the launcher.
+File names are free; `cartridge.json` references them. Files may live in sub-folders of `GCART`.
+Files outside `GCART` are ignored by the launcher.
 
-## 2. Required Files
+## 2. Files
 
-`cartridge.json` — required metadata.
+| Asset | Required | Formats | Recommended size | Used for |
+|---|---|---|---|---|
+| metadata | yes | `cartridge.json` (UTF-8) | < 10 KB | everything |
+| banner | yes | `.jpg` `.jpeg` `.png` | 1850 × 500 px, ≤ 250 KB | top of the Game screen |
+| label | yes | `.jpg` `.jpeg` `.png` | 660 × 510 px, ≤ 100 KB | sticker on the floppy drawing (Cartridges tab) |
+| logo | yes | `.png` with alpha | ≤ 1200 × 400 px, ≤ 150 KB | launch screen |
+| background | no | `.jpg` `.jpeg` `.png` | 1920 × 1080 px, ≤ 300 KB | launch screen (default image when absent) |
+| audio | no | `.wav` `.mp3` `.m4a` `.aac` `.wma` | ≤ 600 KB | insertion sound or background music |
 
-`banner.jpg` — required v1 artwork fallback.
-
-`insert.wav` — optional insertion sound.
-
-Recommended sound:
-- PCM WAV
-- 44.1 kHz
-- 16-bit
-- mono or stereo
-- ≤ 3 seconds
-- ≤ 512 KB
+The launcher checks the file signature of images (JPEG/PNG). A single asset may not exceed 3 MB.
 
 ## 3. cartridge.json
-
-Example:
 
 ```json
 {
   "formatVersion": 1,
-  "cartridgeId": "CP2077-001",
+  "cartridgeId": "STARFIELD-001",
   "game": {
-    "name": "Cyberpunk 2077",
-    "description": "Welcome to Night City."
+    "name": "Starfield",
+    "description": "Beyond the reaches of known space, humanity ventures into the unknown.",
+    "developer": "Bethesda Game Studios",
+    "publisher": "Bethesda Softworks",
+    "releaseDate": "2023-09-06",
+    "genre": "Action / RPG"
   },
   "origin": {
-    "type": "steam",
-    "id": "1091500"
+    "platforms": ["steam", "xbox"],
+    "ids": ["1716740", "BethesdaSoftworks.ProjectGold_3275kfvn8vcwc!Game"]
   },
   "artwork": {
-    "banner": "banner.jpg"
+    "banner": "banner.jpg",
+    "label": "label.jpg",
+    "logo": "logo.png",
+    "background": "bg.jpg"
   },
   "audio": {
-    "insert": "insert.wav"
+    "file": "theme.mp3",
+    "mode": "bgm",
+    "volume": 0.8
+  },
+  "appearance": {
+    "primaryColor": "#FFFFFF",
+    "secondaryColor": "#0B1A33",
+    "accentColor": "#4EA1FF"
   }
 }
 ```
 
+Property names are matched case-insensitively. Unknown properties are ignored.
+
 ## 4. Root Fields
 
-- `formatVersion` — integer, required.
-- `cartridgeId` — unique physical cartridge identifier, required.
-- `game` — metadata object, required.
-- `origin` — launcher information, required.
-- `artwork` — artwork references, required.
-- `audio` — optional audio references.
+| Field | Required | Rule |
+|---|---|---|
+| `formatVersion` | yes | integer; `1`. Higher versions are rejected as unsupported. |
+| `cartridgeId` | yes | 1–64 chars: letters, digits, `.` `_` `-`; must start with a letter or digit. Unique per physical disk. |
+| `game` | yes | object, §5 |
+| `origin` | yes | object, §6 |
+| `artwork` | yes | object, §8 |
+| `audio` | no | object, §9 |
+| `appearance` | no | object, §10 |
 
 ## 5. Game Object
 
-Required:
-- `name`
+| Field | Required | Rule |
+|---|---|---|
+| `name` | yes | ≤ 128 chars |
+| `description` | no | ≤ 1000 chars |
+| `developer` | no | ≤ 128 chars |
+| `publisher` | no | ≤ 128 chars |
+| `releaseDate` | no | `YYYY`, `YYYY-MM` or `YYYY-MM-DD` |
+| `genre` | no | ≤ 128 chars, free text (e.g. `Action / RPG`) |
 
-Optional:
-- `description`
-- `developer`
-- `publisher`
-- `releaseYear`
-- `genre`
+Invalid optional values produce a warning and are ignored.
 
 ## 6. Origin
 
-Supported v1:
-- `steam`
-- `xbox`
-- `epic`
-- `direct`
-
-Example:
+A game may be sold on several stores. `platforms` and `ids` are parallel arrays:
+`ids[i]` is the identifier of the game on `platforms[i]`.
 
 ```json
 "origin": {
-  "type": "steam",
-  "id": "1091500"
+  "platforms": ["steam", "xbox", "epic"],
+  "ids": ["1716740", "BethesdaSoftworks.ProjectGold_3275kfvn8vcwc!Game", "<EpicAppName>"]
 }
 ```
 
-The cartridge stores a logical ID, not a provider-specific URI.
+| Platform | `id` format | Example |
+|---|---|---|
+| `steam` | numeric AppID | `1091500` |
+| `xbox` | AUMID `PackageFamilyName!AppId` | `BethesdaSoftworks.ProjectGold_3275kfvn8vcwc!Game` |
+| `epic` | Epic AppName | `Fortnite` |
+| `direct` | logical name resolved by local configuration | `quake` |
+
+Rules:
+- both arrays are required, non-empty, at most 16 entries, same length;
+- unknown platforms are skipped with a warning; at least one supported platform is required;
+- a platform listed twice keeps its first entry;
+- the cartridge stores logical IDs only, never URIs or executable paths.
+
+The launcher detects on which listed platforms the game is **installed** and offers a store
+selector when there is more than one.
 
 ## 7. Direct Games
 
-Use a trusted local logical identifier:
-
-```json
-"origin": {
-  "type": "direct",
-  "id": "quake"
-}
-```
-
-Local configuration maps `quake` to a trusted executable path.
-
-Do not allow the floppy to directly dictate arbitrary executable paths.
+`direct` IDs are resolved through `%LOCALAPPDATA%\GameCartridge\database\direct-games.json`.
+The floppy can never dictate an executable path.
 
 ## 8. Artwork
 
-```json
-"artwork": {
-  "banner": "banner.jpg"
-}
-```
+Paths are relative to `GCART\` and must not:
+- start with a drive letter, `\`, `/` or `\\`;
+- contain `:` or a `..` segment;
+- end a segment with `.` or a space.
 
-Paths are relative to `A:\GCART\`.
+`logo` must be a PNG. The other images may be JPEG or PNG.
 
-Paths must not:
-- start with a drive letter;
-- start with `\\`;
-- contain `..`.
+## 9. Audio
 
-## 9. Capacity Budget
+| Field | Required | Rule |
+|---|---|---|
+| `file` | yes (inside `audio`) | `.wav` `.mp3` `.m4a` `.aac` `.wma` |
+| `mode` | no | `sfx` (default) — played once after the cartridge is shown; `bgm` — looped while the cartridge stays inserted |
+| `volume` | no | 0.0–1.0 (default 1.0), multiplied by the user's volume |
 
-Recommended:
+No cartridge sound plays while a game is launching or running. `bgm` resumes when the game exits
+if the cartridge is still inserted. A referenced audio file must exist.
+
+## 10. Appearance
+
+`primaryColor`, `secondaryColor`, `accentColor`: `#RRGGBB`, all optional.
+`accentColor` colours the floppy drawing and the launcher accents. The launcher adjusts colours
+that would make text unreadable.
+
+## 11. Capacity Budget
 
     cartridge.json     < 10 KB
-    banner.jpg        < 700 KB
-    insert.wav        < 300 KB
-    TOTAL             < 1 MB
+    banner             ≤ 250 KB
+    label              ≤ 100 KB
+    logo               ≤ 150 KB
+    background         ≤ 300 KB
+    audio              ≤ 600 KB
+    TOTAL              ≤ 1.40 MB
 
-The Writer rejects packages over the configured budget.
+For background music prefer MP3/M4A, mono, 64–96 kbps.
 
-## 10. Validation
+## 12. Validation
 
 A cartridge is valid when:
 1. `GCART` exists.
-2. `cartridge.json` exists.
+2. `cartridge.json` exists and is at most 64 KB.
 3. JSON parses.
 4. Version is supported.
-5. Cartridge ID is non-empty.
+5. Cartridge ID is valid.
 6. Game name is non-empty.
-7. Origin type is supported.
-8. Origin ID is non-empty.
-9. Referenced artwork exists.
+7. `platforms`/`ids` are consistent and at least one platform is supported.
+8. Each origin ID matches its platform format.
+9. Referenced artwork exists, is non-empty and has the right image signature.
 10. Referenced audio exists when specified.
 11. Paths remain inside `GCART`.
 
-## 11. Compatibility
-
-Unknown JSON properties should be ignored.
-
-Major incompatible versions should be rejected with a clear unsupported-version message.
-
-## 12. Virtual Cartridge
+## 13. Virtual Cartridge
 
 A directory can represent a cartridge during development:
 
-    Cyberpunk2077/
+    Starfield/
     └── GCART/
         ├── cartridge.json
-        ├── banner.jpg
-        └── insert.wav
+        └── ...
 
-The CLI should validate these before physical writing.
+Validate with `GameCartridge.Cli validate ./Starfield` before writing a floppy.

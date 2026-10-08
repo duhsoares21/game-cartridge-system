@@ -1,0 +1,62 @@
+# GCS-015 — Product Decisions (2026-10-08)
+
+This document records decisions taken with the product owner. Where it conflicts with an earlier
+spec, **this document wins**.
+
+## 1. Cartridge Format (amends SPEC-002, SPEC-003)
+
+- `origin` holds parallel arrays `platforms[]` / `ids[]` so one cartridge can point to several stores.
+- New required artwork: `label` (floppy sticker, 660 × 510 px) and `logo` (transparent PNG).
+- New optional artwork: `background` (launch screen, 1920 × 1080 px). Without it the launcher uses
+  its built-in default background.
+- `banner` is delivered at 3.7:1 — **1850 × 500 px** — and is shown cropped to fill, not letterboxed.
+- `game.releaseDate` (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`) replaces `releaseYear`.
+- `audio` is `{ file, mode: "sfx" | "bgm", volume }`. Accepted formats: WAV, MP3, M4A/AAC, WMA
+  (all decoded natively by Windows).
+
+## 2. Store Detection (amends SPEC-008)
+
+- "Owning" a game means it is **installed** on that store on this PC (detected offline).
+- If the game is installed on more than one listed store, the Game screen shows a store selector
+  near Play.
+
+## 3. Launcher UI (amends SPEC-007)
+
+- Top bar with two tabs: **Game** and **Cartridges**.
+- Empty and Reading screens follow the `NoDisk.jpg` mock-up; the Reading screen uses the same floppy
+  icon in the stronger blue of `ReadingCartridge-LoadingData.jpg`.
+- Loaded screen follows `GameScreen.jpg` without "Secure cartridge"/"System status" elements.
+  The only status shown is whether a disk is connected and has a valid structure.
+- **Cartridges** tab lists every cartridge read before (cached locally on first read). Each one is
+  drawn as a floppy in the cartridge accent colour with the `label` image as sticker.
+  - Opening a cached cartridge shows its Game screen. Play requires the disk:
+    - no disk inserted → message asking to insert the cartridge;
+    - a different game inserted → asks whether to insert the correct disk or play the inserted game.
+- With cartridges in several drives, the most recently inserted one is shown in Game with a selector
+  for the others; all inserted cartridges are marked active in Cartridges.
+- On insertion the window is brought to the front (not while a game is running).
+- Launch screen: full-window, no bars; background image (or default), logo, "Launching…" progress
+  and **Cancel**.
+
+## 4. Launch Flow (amends SPEC-006)
+
+- Launch screen waits a short, cancellable countdown (default 3 s, `launch.countdownSeconds`).
+  Cancel aborts the launch and returns to the Game screen.
+- After the request is sent to the store the state becomes **Running**; Cancel no longer has an effect.
+- The launcher observes when the game exits (Steam: `RunningAppID` registry value watched with
+  `RegNotifyChangeKeyValue`; other stores: process exit). No polling.
+- Removing the cartridge while the game runs shows a notification; the game continues. After it exits,
+  launching **from the app** requires the cartridge again. Launching from the store directly is unaffected.
+- Drive slots and the launch session are separate state machines because a game keeps running after
+  its cartridge is removed.
+
+## 5. Detection (amends SPEC-005)
+
+- No polling. Sources: `WM_DEVICECHANGE` (hidden top-level window), shell media notifications
+  (`SHChangeNotifyRegister`), one startup scan, and a manual **Read Cartridge** button.
+- Removal notifications are confirmed (media really gone) before closing a session, because shell
+  notifications may be delivered late.
+
+## 6. Packaging (amends SPEC-013)
+
+- For now: a plain executable, no installer.

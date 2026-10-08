@@ -18,6 +18,7 @@ This archive contains the complete current specification set for the Game Cartri
 - SPEC-012-Testing-and-Quality.md — tests and hardware QA
 - SPEC-013-Deployment-and-Operations.md — installation and operation
 - SPEC-014-Development-Roadmap.md — implementation phases
+- SPEC-015-Product-Decisions.md — decisions that amend the specs above (takes precedence)
 
 The system treats a physical floppy as a game cartridge identity. The actual game remains installed on the PC/platform.
 

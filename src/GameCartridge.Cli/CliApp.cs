@@ -23,6 +23,9 @@ internal static class CliApp
         return args[0].ToLowerInvariant() switch
         {
             "watch" => await WatchCommand.RunAsync(args[1..]),
+            "validate" => await InspectCommands.ValidateAsync(args[1..]),
+            "inspect" => await InspectCommands.InspectAsync(args[1..]),
+            "list" => await InspectCommands.ListAsync(args[1..]),
             _ => Unknown(args[0])
         };
     }
@@ -40,6 +43,12 @@ internal static class CliApp
             Game Cartridge System CLI
 
             Usage:
+              GameCartridge.Cli validate <A: | folder>
+                  Validates a cartridge. Exit codes: 0 valid, 1 invalid, 2 unsupported, 3 I/O error.
+              GameCartridge.Cli inspect <A: | folder>
+                  Prints the cartridge metadata.
+              GameCartridge.Cli list <A: | folder>
+                  Lists the GCART files with sizes, then the metadata.
               GameCartridge.Cli watch [--drives A:,B:] [--launch] [--verbose]
                   Listens for cartridge insertion/removal (no polling) and prints what it reads.
                   --launch   launch the game through Steam when a valid cartridge is inserted.
