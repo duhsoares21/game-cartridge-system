@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GameCartridge.Launcher.ViewModels"
+             x:Class="GameCartridge.Launcher.Views.FloppyView"
+             x:DataType="vm:CartridgeViewModel">
+  <!-- A 3.5" floppy drawn in the cartridge accent colour, with the label image as sticker. -->
+  <Viewbox>
+    <Canvas Width="100" Height="100">
+      <Canvas.Effect>
+        <DropShadowEffect BlurRadius="14" OffsetX="0" OffsetY="5" Color="#000000" Opacity="0.55" />
+      </Canvas.Effect>
+      <Path Data="{StaticResource FloppyBodyGeometry}" Fill="{Binding FloppyBodyBrush}"
+            Stroke="{Binding FloppyEdgeBrush}" StrokeThickness="0.8" />
+      <!-- write-protect window -->
+      <Rectangle Canvas.Left="8" Canvas.Top="86" Width="6" Height="5" RadiusX="0.6" RadiusY="0.6" Fill="#55000000" />
+      <Path Data="{StaticResource FloppyShutterGeometry}" Stroke="#7A8292" StrokeThickness="0.5">
+        <Path.Fill>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#F1F3F7" Offset="0" />
+            <GradientStop Color="#B9BFCA" Offset="0.55" />
+            <GradientStop Color="#9097A4" Offset="1" />
+          </LinearGradientBrush>
+        </Path.Fill>
+      </Path>
+      <Path Data="{StaticResource FloppySlotGeometry}" Fill="#2A2F38" />
+      <Path Data="{StaticResource FloppyHoleGeometry}" Fill="#44000000" />
+      <!-- sticker -->
+      <Border Canvas.Left="18" Canvas.Top="47" Width="64" Height="49.5" CornerRadius="2.5" ClipToBounds="True"
+              Background="#EDEFF3" BorderBrush="#33000000" BorderThickness="0.4">
+        <Image Source="{Binding Label}" Stretch="UniformToFill" />
+      </Border>
+    </Canvas>
+  </Viewbox>
+</UserControl>

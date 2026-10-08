@@ -33,6 +33,7 @@ public partial class App : Application
     private MainWindowViewModel? _viewModel;
     private MainWindow? _window;
     private bool _shuttingDown;
+    private bool _isPreview;
 
     public static string[] StartupArgs { get; set; } = [];
 
@@ -55,6 +56,12 @@ public partial class App : Application
                 _window.Show();
 
             _viewModel.Start();
+            if (_isPreview)
+            {
+                _window.Title += " — Preview";
+                _viewModel.Toast.Show("PREVIEW MODE", "This is a preview of a cartridge folder. Play shows the launch screen but does not start the game.");
+            }
+
             Instance?.ListenForActivation(() => Dispatcher.UIThread.Post(() => _window.BringToFront()));
             desktop.ShutdownRequested += (_, _) => Cleanup();
 
@@ -77,16 +84,36 @@ public partial class App : Application
         var config = _config.Current;
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
 
+        var preview = PreviewMode.GetFolder(StartupArgs);
+        _isPreview = preview is not null;
+        if (preview is not null)
+        {
+            // Preview never touches the real collection, settings or login startup.
+            config.Startup.MinimizeToTray = false;
+            config.Drives = [PreviewMode.Drive];
+        }
+
         var fileSystem = PhysicalFileSystem.Instance;
-        var library = new CartridgeLibrary(paths, fileSystem, log);
+        var libraryPaths = preview is null ? paths : new AppPaths(Path.Combine(Path.GetTempPath(), "gcs-preview", Guid.NewGuid().ToString("N")));
+        var library = new CartridgeLibrary(libraryPaths, fileSystem, log);
         var reader = new CartridgeReader(fileSystem, log);
         var dispatcher = new AvaloniaUiDispatcher();
 
-        _sessions = new CartridgeSessionManager(
-            new WindowsDeviceMonitor(log), new WindowsDriveInventory(), reader, library, fileSystem,
-            dispatcher, () => config.Drives, log);
+        if (preview is not null)
+        {
+            var devices = new PreviewMode.Devices(preview);
+            _sessions = new CartridgeSessionManager(devices, devices, reader, library, fileSystem, dispatcher, () => config.Drives, log,
+                resolveRoot: devices.ResolveRoot);
+        }
+        else
+        {
+            _sessions = new CartridgeSessionManager(
+                new WindowsDeviceMonitor(log), new WindowsDriveInventory(), reader, library, fileSystem,
+                dispatcher, () => config.Drives, log);
+        }
 
-        var launchers = new GameLauncherRegistry([new SteamLauncher(log), new XboxLauncher(log), new EpicLauncher(log)]);
+        IGameLauncher[] stores = [new SteamLauncher(log), new XboxLauncher(log), new EpicLauncher(log), new DirectLauncher(paths, log)];
+        var launchers = new GameLauncherRegistry(preview is null ? stores : stores.Select(s => (IGameLauncher)new PreviewMode.DryRunLauncher(s)));
         var launch = new LaunchSession(launchers, library, dispatcher, log,
             () => TimeSpan.FromSeconds(config.Launch.CountdownSeconds),
             () => TimeSpan.FromSeconds(config.Launch.StartTimeoutSeconds));
@@ -95,10 +122,10 @@ public partial class App : Application
         var audio = new CartridgeAudioController(_sound, () => config.Audio, log);
         var notifier = new WindowsNotifier(new ToastNotifier(log, "Game Cartridge System", ExtractIcon(paths, log)));
 
-        if (Environment.ProcessPath is { } exe)
+        if (preview is null && Environment.ProcessPath is { } exe)
             AutoStart.Apply(config.Startup.LaunchAtLogin, exe, log);
 
-        return new AppServices(config, log, library, _sessions, launchers, launch, audio, notifier, version);
+        return new AppServices(config, log, library, _sessions, launchers, launch, audio, notifier, version, new DirectGamesStore(paths, log));
     }
 
     private static string? ExtractIcon(AppPaths paths, ILog log)
@@ -137,7 +164,8 @@ public partial class App : Application
         _sound?.Dispose();
         _viewModel?.Dispose();
         _window?.SaveWindowSize();
-        _config?.Save();
+        if (!_isPreview)
+            _config?.Save();
         _window?.CloseForExit();
         _log?.Dispose();
     }

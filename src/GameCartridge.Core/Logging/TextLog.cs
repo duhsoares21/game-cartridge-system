@@ -16,13 +16,15 @@ public sealed class TextLog : ILog, IDisposable
     private readonly long _maxFileBytes;
     private readonly int _maxFiles;
     private readonly Action<string>? _sink;
+    private readonly string _fileName;
     private StreamWriter? _writer;
 
     /// <param name="directory">Log folder, or null to disable file output.</param>
     /// <param name="sink">Optional extra output, e.g. <see cref="Console.WriteLine(string)"/>.</param>
     public TextLog(LogLevel minimumLevel, string? directory, Action<string>? sink = null,
-        long maxFileBytes = 1024 * 1024, int maxFiles = 5)
+        long maxFileBytes = 1024 * 1024, int maxFiles = 5, string fileName = "gcs")
     {
+        _fileName = fileName;
         _minimumLevel = minimumLevel;
         _directory = directory;
         _sink = sink;
@@ -120,7 +122,7 @@ public sealed class TextLog : ILog, IDisposable
             Rotate();
     }
 
-    private string CurrentPath => Path.Combine(_directory!, "gcs.log");
+    private string CurrentPath => Path.Combine(_directory!, _fileName + ".log");
 
     private void Rotate()
     {
@@ -129,8 +131,8 @@ public sealed class TextLog : ILog, IDisposable
 
         for (var i = _maxFiles - 1; i >= 1; i--)
         {
-            var source = i == 1 ? CurrentPath : Path.Combine(_directory!, $"gcs.{i - 1}.log");
-            var target = Path.Combine(_directory!, $"gcs.{i}.log");
+            var source = i == 1 ? CurrentPath : Path.Combine(_directory!, $"{_fileName}.{i - 1}.log");
+            var target = Path.Combine(_directory!, $"{_fileName}.{i}.log");
             if (File.Exists(source))
                 File.Move(source, target, overwrite: true);
         }

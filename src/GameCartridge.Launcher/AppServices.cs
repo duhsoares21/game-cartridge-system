@@ -20,6 +20,9 @@ public interface IWindowHost
     bool IsForeground { get; }
 
     void BringToFront();
+
+    /// <summary>Lets the user choose a game executable (for <c>direct</c> cartridges). Null when cancelled.</summary>
+    Task<string?> PickExecutableAsync(string title) => Task.FromResult<string?>(null);
 }
 
 /// <summary>Everything the launcher UI depends on. Built once in <see cref="App"/>.</summary>
@@ -32,4 +35,5 @@ public sealed record AppServices(
     LaunchSession Launch,
     CartridgeAudioController Audio,
     INotifier Notifier,
-    string Version);
+    string Version,
+    DirectGamesStore? DirectGames = null);

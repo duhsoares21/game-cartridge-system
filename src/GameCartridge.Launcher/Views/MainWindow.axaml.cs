@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using GameCartridge.Core.Config;
 using GameCartridge.Core.Logging;
 using GameCartridge.Launcher.ViewModels;
@@ -59,6 +60,18 @@ public partial class MainWindow : Window, IWindowHost
         Activate();
         if (TryGetPlatformHandle()?.Handle is { } handle)
             WindowActivation.BringToFront(handle);
+    }
+
+    public async Task<string?> PickExecutableAsync(string title)
+    {
+        BringToFront();
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType("Programs") { Patterns = ["*.exe"] }]
+        });
+        return files.FirstOrDefault()?.TryGetLocalPath();
     }
 
     public void SaveWindowSize()

@@ -245,13 +245,14 @@ public sealed class GameViewModel : ObservableObject
         Cartridge = cartridge;
         PresentedDrive = drive;
 
-        if (changed || Origins.Count != origins.Count)
-        {
-            Origins.Clear();
-            foreach (var origin in origins)
-                Origins.Add(origin);
-            SelectedOrigin = origins.FirstOrDefault(o => o.IsLaunchable);
-        }
+        // Availability may change while shown (game installed, executable located): always refresh,
+        // but keep the store the player picked when it is still launchable.
+        var previous = changed ? null : SelectedOrigin?.Origin.Type;
+        Origins.Clear();
+        foreach (var origin in origins)
+            Origins.Add(origin);
+        SelectedOrigin = origins.FirstOrDefault(o => o.IsLaunchable && o.Origin.Type == previous)
+                         ?? origins.FirstOrDefault(o => o.IsLaunchable);
 
         OnPropertiesChanged(nameof(ShowStoreSelector), nameof(PlayHint), nameof(IsPlayReady));
         Screen = GameScreen.Loaded;

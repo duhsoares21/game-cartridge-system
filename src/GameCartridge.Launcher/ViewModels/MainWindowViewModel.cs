@@ -1,8 +1,10 @@
 using System.Windows.Input;
 using Avalonia.Threading;
+using GameCartridge.Core.Config;
 using GameCartridge.Core.Launching;
 using GameCartridge.Core.Library;
 using GameCartridge.Core.Logging;
+using GameCartridge.Core.Model;
 using GameCartridge.Core.Session;
 using GameCartridge.Launcher.Mvvm;
 
@@ -307,6 +309,16 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
         var origin = Game.SelectedOrigin;
         if (origin is null || !origin.IsLaunchable)
         {
+            var direct = Game.Origins.FirstOrDefault(o => o.Origin.Type == Platforms.Direct && o.Availability == GameAvailability.NotInstalled);
+            if (direct is not null && _services.DirectGames is { } directGames)
+            {
+                Dialog.Show("LOCATE GAME",
+                    $"{shown.Title} is a PC game (\"{direct.Origin.Id}\"). Choose its executable on this computer — the choice is saved only on this PC and is never read from the floppy.",
+                    new DialogButton("CHOOSE EXECUTABLE...", true, () => _ = LocateDirectGameAsync(directGames, direct.Origin.Id, match)),
+                    new DialogButton("CANCEL", false, () => { }));
+                return;
+            }
+
             var reason = origin?.StatusText
                          ?? Game.Origins.FirstOrDefault()?.StatusText
                          ?? "No supported store was found for this game.";
@@ -319,6 +331,17 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
         var result = await _services.Launch.StartAsync(match.Cartridge!, origin.Origin);
         if (!result.Success)
             Game.IsLaunching = _services.Launch.IsActive;
+    }
+
+    private async Task LocateDirectGameAsync(DirectGamesStore store, string id, DriveSlot slot)
+    {
+        if (_host is null || await _host.PickExecutableAsync($"Choose the executable for \"{id}\"") is not { } executable)
+            return;
+
+        store.Set(id, executable);
+        _services.Log.Info(Category, "Direct game mapped", ("id", id), ("executable", executable));
+        PresentSlot(slot);
+        Toast.Show("GAME LOCATED", $"\"{id}\" → {Path.GetFileName(executable)}. Press Play to start it.");
     }
 
     private void OnLaunchStateChanged(object? sender, LaunchSnapshot snapshot)

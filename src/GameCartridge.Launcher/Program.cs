@@ -8,11 +8,14 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        App.StartupArgs = args;
+        if (Infrastructure.PreviewMode.GetFolder(args) is not null)
+            return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args, Avalonia.Controls.ShutdownMode.OnExplicitShutdown);
+
         using var instance = SingleInstance.Acquire();
         if (!instance.IsFirstInstance)
             return 0; // The running launcher was asked to come forward.
 
-        App.StartupArgs = args;
         App.Instance = instance;
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args, Avalonia.Controls.ShutdownMode.OnExplicitShutdown);
     }

@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$(WindowsTargetFramework)</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <RootNamespace>GameCartridge.Writer</RootNamespace>
+    <AssemblyName>GameCartridge.Writer</AssemblyName>
+    <ApplicationIcon>..\GameCartridge.Launcher\Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>..\GameCartridge.Launcher\app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Reuses the launcher's theme, Game view and cartridge view models for the live preview. -->
+    <ProjectReference Include="..\GameCartridge.Launcher\GameCartridge.Launcher.csproj" />
+    <ProjectReference Include="..\GameCartridge.Production\GameCartridge.Production.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="GameCartridge.Launcher.Tests" />
+    <InternalsVisibleTo Include="GameCartridge.UiSnapshots" />
+  </ItemGroup>
+
+</Project>

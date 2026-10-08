@@ -121,6 +121,54 @@ viewModel.Dialog.Show("DIFFERENT CARTRIDGE INSERTED",
     "The cartridge in A: is Starfield, not Cyberpunk 2077.\nInsert the Cyberpunk 2077 cartridge, or play the game on the inserted disk.",
     new DialogButton("PLAY STARFIELD", true, () => { }), new DialogButton("INSERT CORRECT DISK", false, () => { }));
 Capture("08-dialog");
+viewModel.Dialog.Dismiss();
+
+// ---- Writer ----
+var writerServices = new GameCartridge.Writer.ViewModels.WriterServices(
+    log,
+    new GameCartridge.Core.Writing.TemplateStore(paths, log),
+    new GameCartridge.Core.Writing.CartridgeStager(log),
+    new GameCartridge.Core.Writing.CartridgeWriter(GameCartridge.Core.Writing.FolderDriveSpace.Instance, log),
+    library,
+    launchers,
+    () => [new GameCartridge.Writer.ViewModels.DriveOption("A:", "A:  Removable · 1.38 MB · 1,423 KB free")],
+    Path.Combine(paths.Root, "staging"),
+    "1.0.1");
+var writerWindow = new GameCartridge.Writer.Views.MainWindow { Width = 1380, Height = 880 };
+var writer = new GameCartridge.Writer.ViewModels.WriterViewModel(writerServices, writerWindow);
+writerWindow.DataContext = writer;
+writerWindow.Show();
+var starfield = Path.Combine(samples, "starfield", "GCART");
+writer.Load(new GameCartridge.Core.Writing.CartridgeDefinition
+{
+    Name = "Starfield",
+    Description = "Beyond the reaches of known space, humanity ventures into the unknown.",
+    Publisher = "Bethesda Softworks",
+    ReleaseDate = "2023-09-06",
+    Genre = "Action / RPG",
+    Origins = [new() { Platform = "steam", Id = "1716740" }, new() { Platform = "xbox", Id = "BethesdaSoftworks.ProjectGold_3275kfvn8vcwc!Game" }],
+    BannerPath = Path.Combine(starfield, "banner.jpg"),
+    LabelPath = Path.Combine(starfield, "label.jpg"),
+    LogoPath = Path.Combine(starfield, "logo.png"),
+    BackgroundPath = Path.Combine(starfield, "bg.jpg"),
+    AccentColor = "#4EA1FF"
+});
+var validate = writer.ValidateNowAsync();
+while (!validate.IsCompleted)
+    Pump(50);
+
+void CaptureWriter(string name)
+{
+    Pump(900);
+    writerWindow.CaptureRenderedFrame()?.Save(Path.Combine(output, name + ".png"));
+    Console.WriteLine(Path.Combine(output, name + ".png"));
+}
+
+CaptureWriter("09-writer-launcher-preview");
+writer.ShowFloppyPreviewCommand.Execute(null);
+CaptureWriter("10-writer-floppy-preview");
+writer.ShowLabelPreviewCommand.Execute(null);
+CaptureWriter("11-writer-label-preview");
 
 return 0;
 

@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:GameCartridge.Launcher.ViewModels"
+             xmlns:views="using:GameCartridge.Launcher.Views"
              x:Class="GameCartridge.Launcher.Views.CartridgesView"
              x:DataType="vm:CartridgesViewModel">
 
@@ -75,33 +76,7 @@
                     AutomationProperties.Name="{Binding Cartridge.Title}" ToolTip.Tip="{Binding Cartridge.Title}">
               <StackPanel Spacing="0">
                 <!-- The floppy, drawn in the cartridge accent colour, with the label image as sticker -->
-                <Viewbox Width="188" Height="188" HorizontalAlignment="Center">
-                  <Canvas Width="100" Height="100">
-                    <Canvas.Effect>
-                      <DropShadowEffect BlurRadius="14" OffsetX="0" OffsetY="5" Color="#000000" Opacity="0.55" />
-                    </Canvas.Effect>
-                    <Path Data="{StaticResource FloppyBodyGeometry}" Fill="{Binding Cartridge.FloppyBodyBrush}"
-                          Stroke="{Binding Cartridge.FloppyEdgeBrush}" StrokeThickness="0.8" />
-                    <!-- write-protect window -->
-                    <Rectangle Canvas.Left="8" Canvas.Top="86" Width="6" Height="5" RadiusX="0.6" RadiusY="0.6" Fill="#55000000" />
-                    <Path Data="{StaticResource FloppyShutterGeometry}" Stroke="#7A8292" StrokeThickness="0.5">
-                      <Path.Fill>
-                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                          <GradientStop Color="#F1F3F7" Offset="0" />
-                          <GradientStop Color="#B9BFCA" Offset="0.55" />
-                          <GradientStop Color="#9097A4" Offset="1" />
-                        </LinearGradientBrush>
-                      </Path.Fill>
-                    </Path>
-                    <Path Data="{StaticResource FloppySlotGeometry}" Fill="#2A2F38" />
-                    <Path Data="{StaticResource FloppyHoleGeometry}" Fill="#44000000" />
-                    <!-- sticker -->
-                    <Border Canvas.Left="18" Canvas.Top="47" Width="64" Height="49.5" CornerRadius="2.5" ClipToBounds="True"
-                            Background="#EDEFF3" BorderBrush="#33000000" BorderThickness="0.4">
-                      <Image Source="{Binding Cartridge.Label}" Stretch="UniformToFill" />
-                    </Border>
-                  </Canvas>
-                </Viewbox>
+                <views:FloppyView DataContext="{Binding Cartridge}" Width="188" Height="188" HorizontalAlignment="Center" />
 
                 <TextBlock Text="{Binding Cartridge.TitleUpper}" Margin="2,16,0,0" FontSize="14" FontWeight="Bold" LetterSpacing="1.4"
                            Foreground="#E8ECF3" TextTrimming="CharacterEllipsis" />

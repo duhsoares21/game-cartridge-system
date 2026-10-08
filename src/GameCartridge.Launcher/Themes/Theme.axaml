@@ -1,0 +1,145 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Shared look of the launcher and the writer. Include after FluentTheme. -->
+  <Styles.Resources>
+    <ResourceDictionary>
+      <!-- Palette -->
+      <Color x:Key="WindowBackgroundColor">#0B0E14</Color>
+      <Color x:Key="PanelColor">#0F141C</Color>
+      <Color x:Key="PanelBorderColor">#1D2531</Color>
+      <Color x:Key="TextPrimaryColor">#E8ECF3</Color>
+      <Color x:Key="TextSecondaryColor">#A3ACBB</Color>
+      <Color x:Key="TextMutedColor">#6C7586</Color>
+      <Color x:Key="ReadingBlueColor">#7C83FF</Color>
+      <Color x:Key="IdleGlowColor">#C9D6EE</Color>
+      <Color x:Key="OkColor">#4ADE80</Color>
+      <Color x:Key="ErrorColor">#F87171</Color>
+
+      <SolidColorBrush x:Key="WindowBackgroundBrush" Color="{StaticResource WindowBackgroundColor}" />
+      <SolidColorBrush x:Key="PanelBrush" Color="{StaticResource PanelColor}" />
+      <SolidColorBrush x:Key="PanelBorderBrush" Color="{StaticResource PanelBorderColor}" />
+      <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
+      <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" />
+      <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMutedColor}" />
+      <SolidColorBrush x:Key="ReadingBlueBrush" Color="{StaticResource ReadingBlueColor}" />
+      <SolidColorBrush x:Key="IdleGlowBrush" Color="{StaticResource IdleGlowColor}" />
+      <SolidColorBrush x:Key="OkBrush" Color="{StaticResource OkColor}" />
+      <SolidColorBrush x:Key="ErrorBrush" Color="{StaticResource ErrorColor}" />
+
+      <LinearGradientBrush x:Key="WindowGradientBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="#0D1118" Offset="0" />
+        <GradientStop Color="#0A0D13" Offset="1" />
+      </LinearGradientBrush>
+
+      <!-- Floppy outline, 100 x 100 units: body with cut corner, shutter with slot, label, hub hole -->
+      <StreamGeometry x:Key="FloppyBodyGeometry">M 9,4 L 77,4 L 96,23 L 96,91 Q 96,96 91,96 L 9,96 Q 4,96 4,91 L 4,9 Q 4,4 9,4 Z</StreamGeometry>
+      <StreamGeometry x:Key="FloppyShutterGeometry">M 28,4 L 72,4 L 72,31 Q 72,34 69,34 L 31,34 Q 28,34 28,31 Z</StreamGeometry>
+      <StreamGeometry x:Key="FloppySlotGeometry">M 56,10 L 64,10 L 64,28 L 56,28 Z</StreamGeometry>
+      <StreamGeometry x:Key="FloppyLabelGeometry">M 22,50 L 78,50 Q 81,50 81,53 L 81,96 L 19,96 L 19,53 Q 19,50 22,50 Z</StreamGeometry>
+      <EllipseGeometry x:Key="FloppyHoleGeometry" Center="85,24" RadiusX="2.4" RadiusY="2.4" />
+
+      <!-- Small icons (24 x 24) -->
+      <StreamGeometry x:Key="ChipIcon">M 7,4 H 17 A 3,3 0 0 1 20,7 V 17 A 3,3 0 0 1 17,20 H 7 A 3,3 0 0 1 4,17 V 7 A 3,3 0 0 1 7,4 Z M 9,9 H 15 V 15 H 9 Z M 9,1 V 4 M 15,1 V 4 M 9,20 V 23 M 15,20 V 23 M 1,9 H 4 M 1,15 H 4 M 20,9 H 23 M 20,15 H 23</StreamGeometry>
+      <StreamGeometry x:Key="PlayIcon">M 8,5 L 19,12 L 8,19 Z</StreamGeometry>
+      <StreamGeometry x:Key="RefreshIcon">M 20,11 A 8,8 0 1 0 17.7,17.7 M 20,4 V 11 H 13</StreamGeometry>
+      <StreamGeometry x:Key="MinimizeIcon">M 5,11.4 H 19 V 12.6 H 5 Z</StreamGeometry>
+      <StreamGeometry x:Key="MaximizeIcon">M 5,5 H 19 V 19 H 5 Z</StreamGeometry>
+      <StreamGeometry x:Key="CloseIcon">M 6,6 L 18,18 M 18,6 L 6,18</StreamGeometry>
+      <StreamGeometry x:Key="GenreIcon">M 12,2 L 21,7 V 17 L 12,22 L 3,17 V 7 Z M 3,7 L 12,12 L 21,7 M 12,12 V 22</StreamGeometry>
+      <StreamGeometry x:Key="CalendarIcon">M 4,6 H 20 V 20 H 4 Z M 4,10 H 20 M 8,3 V 7 M 16,3 V 7 M 8,14 H 9 M 12,14 H 13 M 16,14 H 17 M 8,17 H 9 M 12,17 H 13</StreamGeometry>
+      <StreamGeometry x:Key="PublisherIcon">M 12,2 L 20,5 V 11 C 20,16 16.5,20 12,22 C 7.5,20 4,16 4,11 V 5 Z M 8,9 L 12,13 L 16,9 M 12,13 V 17</StreamGeometry>
+      <StreamGeometry x:Key="DeveloperIcon">M 8,7 L 3,12 L 8,17 M 16,7 L 21,12 L 16,17 M 14,4 L 10,20</StreamGeometry>
+      <StreamGeometry x:Key="DocumentIcon">M 6,2 H 14 L 19,7 V 22 H 6 Z M 14,2 V 7 H 19 M 9,12 H 16 M 9,15 H 16 M 9,18 H 13</StreamGeometry>
+      <StreamGeometry x:Key="ShieldIcon">M 12,2 L 20,5 V 11 C 20,16 16.5,20 12,22 C 7.5,20 4,16 4,11 V 5 Z M 8.5,12 L 11,14.5 L 15.5,9.5</StreamGeometry>
+      <StreamGeometry x:Key="WarningIcon">M 12,3 L 22,20 H 2 Z M 12,9 V 14 M 12,17 V 17.5</StreamGeometry>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+    <Style Selector="TextBlock.caption">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="1.6" />
+      <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+    </Style>
+
+    <!-- Flat chrome buttons in the title bar -->
+    <Style Selector="Button.chrome">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Width" Value="46" />
+      <Setter Property="Height" Value="40" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="Button.chrome:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#1A212C" />
+    </Style>
+    <Style Selector="Button.chrome.close:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#C42B1C" />
+    </Style>
+    <Style Selector="Button.chrome Path">
+      <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}" />
+      <Setter Property="StrokeThickness" Value="1.4" />
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+      <Setter Property="Stretch" Value="Uniform" />
+    </Style>
+
+    <!-- Tabs -->
+    <Style Selector="Button.tab">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0,0,0,2" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Padding" Value="22,0" />
+      <Setter Property="Height" Value="46" />
+      <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.tab:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#121821" />
+      <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="Button.tab.selected">
+      <Setter Property="BorderBrush" Value="{StaticResource ReadingBlueBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.tab.selected:pointerover /template/ ContentPresenter">
+      <Setter Property="BorderBrush" Value="{StaticResource ReadingBlueBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    </Style>
+
+    <!-- Outlined action buttons -->
+    <Style Selector="Button.outline">
+      <Setter Property="Background" Value="#10151D" />
+      <Setter Property="BorderBrush" Value="#2A3342" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="18,9" />
+      <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Button.outline:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#18202B" />
+      <Setter Property="BorderBrush" Value="#3A475B" />
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="#2D3A8C" />
+      <Setter Property="BorderBrush" Value="{StaticResource ReadingBlueBrush}" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#3746A6" />
+      <Setter Property="BorderBrush" Value="{StaticResource ReadingBlueBrush}" />
+    </Style>
+
+    <Style Selector="Expander">
+      <Setter Property="Background" Value="#0F141C" />
+      <Setter Property="BorderBrush" Value="#1D2531" />
+    </Style>
+</Styles>

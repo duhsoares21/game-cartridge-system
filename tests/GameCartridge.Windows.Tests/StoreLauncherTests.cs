@@ -68,3 +68,23 @@ public sealed class StoreLauncherTests
         Assert.AreEqual("com.epicgames.launcher://apps/Sugar?action=launch&silent=true", uri);
     }
 }
+
+[TestClass]
+public sealed class DirectLauncherTests
+{
+    [TestMethod]
+    public void Direct_IsInstalledOnlyWhenMappedToAnExistingExecutable()
+    {
+        var paths = new GameCartridge.Core.Config.AppPaths(Path.Combine(Path.GetTempPath(), "gcs-direct", Guid.NewGuid().ToString("N")));
+        var launcher = new DirectLauncher(paths, NullLog.Instance);
+        var quake = new GameOrigin("direct", "quake");
+
+        Assert.AreEqual(GameAvailability.NotInstalled, launcher.CheckAvailability(quake));
+
+        launcher.Store.Set("quake", Path.Combine(Environment.SystemDirectory, "notepad.exe"));
+        Assert.AreEqual(GameAvailability.Installed, launcher.CheckAvailability(new GameOrigin("direct", "QUAKE")));
+
+        launcher.Store.Set("quake", @"C:\does\not\exist.exe");
+        Assert.AreEqual(GameAvailability.NotInstalled, launcher.CheckAvailability(quake));
+    }
+}
