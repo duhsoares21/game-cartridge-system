@@ -104,6 +104,7 @@ public sealed class WriterViewModel : ObservableObject
         Audio = Slot("SOUND", "WAV · MP3 · M4A · AAC · WMA · optional", false, false, null);
 
         AddOriginCommand = new RelayCommand(() => AddOrigin(Platforms.Steam, ""));
+        LabelFromBannerCommand = new AsyncRelayCommand(LabelFromBannerAsync);
         NextNumberCommand = new RelayCommand(AssignNextNumber);
         ValidateCommand = new AsyncRelayCommand(ValidateNowAsync);
         WriteCommand = new AsyncRelayCommand(WriteAsync);
@@ -164,6 +165,9 @@ public sealed class WriterViewModel : ObservableObject
     public ObservableCollection<OriginRowViewModel> Origins { get; } = [];
 
     public ICommand AddOriginCommand { get; }
+
+    /// <summary>Creates the 660 × 510 sticker from the centre of the banner when there is no dedicated label art.</summary>
+    public ICommand LabelFromBannerCommand { get; }
 
     public AssetSlotViewModel Banner { get; }
 
@@ -389,6 +393,21 @@ public sealed class WriterViewModel : ObservableObject
             Edited();
         }));
         Edited();
+    }
+
+    private async Task LabelFromBannerAsync()
+    {
+        if (Banner.Path is not { } banner)
+        {
+            Dialog.Show("NO BANNER", "Choose the banner first; the sticker is cut from its centre.");
+            return;
+        }
+
+        var target = Path.Combine(Path.GetTempPath(), "gcs-writer-art", Guid.NewGuid().ToString("N"), "label.jpg");
+        if (await Task.Run(() => ArtworkTools.CropToJpeg(banner, target, 660, 510)))
+            Label.Path = target;
+        else
+            Dialog.Show("CANNOT CREATE LABEL", "The banner could not be read as an image.");
     }
 
     private void AssignNextNumber()

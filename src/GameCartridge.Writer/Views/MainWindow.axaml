@@ -178,6 +178,8 @@
                 </DataTemplate>
               </ItemsControl.DataTemplates>
             </ItemsControl>
+            <Button Classes="outline small" Content="CREATE STICKER FROM BANNER" Command="{Binding LabelFromBannerCommand}" HorizontalAlignment="Left" Margin="0,0,0,10"
+                    ToolTip.Tip="No label art? Cut a 660 × 510 sticker from the centre of the banner" />
             <Grid ColumnDefinitions="Auto,24,*" Margin="0,4,0,0">
               <StackPanel Orientation="Horizontal" Spacing="12">
                 <TextBlock Classes="field" Text="SOUND MODE" VerticalAlignment="Center" Margin="0" />

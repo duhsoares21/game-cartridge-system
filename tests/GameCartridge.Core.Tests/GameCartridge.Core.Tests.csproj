@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\GameCartridge.Core\GameCartridge.Core.csproj" />
+    <ProjectReference Include="..\..\src\GameCartridge.Production\GameCartridge.Production.csproj" />
   </ItemGroup>
 
 </Project>
