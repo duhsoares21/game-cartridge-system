@@ -95,4 +95,12 @@ While the launcher runs it registers an `IQueryCancelAutoPlay` object in the Run
 cancels Windows AutoPlay (e.g. Explorer opening the disk) for the configured cartridge drives only.
 Other drives keep their normal behaviour and no Windows setting is changed. Controlled by
 `suppressAutoPlay` in `config.json` (Settings → "Don't let Windows open Explorer"), default on.
-Explorer windows opened by a disk-emulation tool itself (not by AutoPlay) cannot be suppressed.
+Some disk-image tools (e.g. ImDisk) open Explorer themselves, outside AutoPlay. For those, after each new
+insertion in a cartridge drive the launcher closes Explorer windows showing that drive during a short,
+bounded period (checks at 0.3, 0.9, 2, 4 and 7 s). Other windows are never touched.
+
+## 10. Notification Bursts
+
+Mounting a disk produces several arrival notifications (volume broadcast and shell, often twice). Arrivals
+for a drive within 6 s after its cartridge loaded are ignored without reading the disk; later re-checks only
+refresh the UI when the cartridge files changed (content version of the cache manifest).

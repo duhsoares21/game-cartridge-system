@@ -34,6 +34,8 @@ public sealed class CartridgeSessionManager : IDisposable
     // Owned by the queue.
     private readonly Dictionary<string, DriveSlot> _slots = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, CancellationTokenSource> _reads = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, long> _loadedAt = new(StringComparer.OrdinalIgnoreCase);
+    private readonly TimeSpan _duplicateArrivalWindow;
     private long _sequence;
     private int _pendingWork;
 
@@ -51,9 +53,11 @@ public sealed class CartridgeSessionManager : IDisposable
         Func<IReadOnlyCollection<string>> eligibleDrives,
         ILog log,
         Func<TimeSpan, CancellationToken, Task>? delay = null,
-        Func<string, string>? resolveRoot = null)
+        Func<string, string>? resolveRoot = null,
+        TimeSpan? duplicateArrivalWindow = null)
     {
         _resolveRoot = resolveRoot ?? DriveName.ToRootPath;
+        _duplicateArrivalWindow = duplicateArrivalWindow ?? TimeSpan.FromSeconds(6);
         _monitor = monitor;
         _inventory = inventory;
         _reader = reader;
@@ -177,6 +181,14 @@ public sealed class CartridgeSessionManager : IDisposable
 
         if (slot.State == CartridgeState.Loaded)
         {
+            // Mounting a disk produces a burst of notifications (volume broadcast + shell, often twice).
+            // Right after loading, they are echoes of the same insertion: ignore them without touching the disk.
+            if (_loadedAt.TryGetValue(drive, out var loadedAt) && Environment.TickCount64 - loadedAt < _duplicateArrivalWindow.TotalMilliseconds)
+            {
+                _log.Trace(Category, "Duplicate arrival right after loading ignored", ("drive", drive), ("source", source));
+                return;
+            }
+
             // Already presenting a cartridge: verify quietly (duplicate notification, or a disk
             // swapped without a removal event). No sound, no "reading" screen, unless it changed.
             _log.Debug(Category, "Arrival for loaded drive; re-checking quietly", ("drive", drive), ("source", source));
@@ -247,6 +259,7 @@ public sealed class CartridgeSessionManager : IDisposable
         if (slot.State == CartridgeState.NoCartridge)
             return;
 
+        _loadedAt.Remove(drive);
         CancelRead(drive);
         _log.Info(Category, "Media removed", ("drive", drive), ("source", source), ("cartridgeId", slot.Cartridge?.CartridgeId));
 
@@ -393,7 +406,9 @@ public sealed class CartridgeSessionManager : IDisposable
 
             if (string.Equals(slot.Cartridge?.CartridgeId, cached.CartridgeId, StringComparison.OrdinalIgnoreCase))
             {
-                Replace(slot with { Cartridge = cached });
+                // Same cartridge: only notify the UI if its files actually changed.
+                if (slot.Cartridge?.ContentVersion != cached.ContentVersion)
+                    Replace(slot with { Cartridge = cached });
                 return;
             }
 
@@ -416,6 +431,7 @@ public sealed class CartridgeSessionManager : IDisposable
             return;
 
         var loaded = GetSlot(drive);
+        _loadedAt[drive] = Environment.TickCount64;
         _log.Info(Category, "Cartridge loaded", ("drive", drive), ("cartridgeId", cached.CartridgeId), ("game", cached.Cartridge.Game.Name));
         Notify(() => CartridgeInserted?.Invoke(this, loaded));
     }

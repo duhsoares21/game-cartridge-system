@@ -55,3 +55,20 @@ public sealed class AutoPlayBlockerTests
     [DllImport("ole32.dll")]
     private static extern int CreateBindCtx(int reserved, out IBindCtx context);
 }
+
+[TestClass]
+public sealed class ExplorerWindowCloserTests
+{
+    [TestMethod]
+    [DataRow("file:///A:/", "A:", true)]
+    [DataRow("file:///a:/GCART", "A:", true)]
+    [DataRow("file:///B:/", "A:", false)]
+    [DataRow("file:///C:/Users", "A:", false)]
+    [DataRow("file://server/share", "A:", false)]
+    [DataRow("", "A:", false)]
+    [DataRow(null, "A:", false)]
+    public void RecognisesWindowsOnTheDrive(string? url, string drive, bool expected)
+    {
+        Assert.AreEqual(expected, ExplorerWindowCloser.IsOnDrive(url, drive));
+    }
+}

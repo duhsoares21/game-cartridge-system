@@ -24,13 +24,17 @@ public sealed class SessionManagerTests
         public readonly CartridgeLibrary Library;
         public IReadOnlyCollection<string> Eligible = ["A:", "B:"];
 
-        public Harness()
+        public readonly List<IReadOnlyList<DriveSlot>> Published = [];
+
+        public Harness(TimeSpan? duplicateWindow = null)
         {
             var reader = new CartridgeReader(FileSystem, NullLog.Instance, delay: (_, _) => Task.CompletedTask);
             Library = new CartridgeLibrary(new AppPaths(AppRoot), FileSystem, NullLog.Instance);
             Manager = new CartridgeSessionManager(Monitor, Inventory, reader, Library, FileSystem,
                 InlineDispatcher.Instance, () => Eligible, NullLog.Instance,
-                delay: (_, _) => Task.CompletedTask, resolveRoot: Inventory.ResolveRoot);
+                delay: (_, _) => Task.CompletedTask, resolveRoot: Inventory.ResolveRoot,
+                duplicateArrivalWindow: duplicateWindow ?? TimeSpan.Zero);
+            Manager.SlotsChanged += (_, slots) => { lock (Published) Published.Add(slots); };
 
             Manager.CartridgeInserted += (_, slot) => { lock (Inserted) Inserted.Add(slot); };
             Manager.CartridgeRemoved += (_, slot) => { lock (Removed) Removed.Add(slot); };
@@ -323,5 +327,80 @@ public sealed class SessionManagerTests
                 Assert.Fail("Condition not reached in time.");
             await Task.Delay(5);
         }
+    }
+}
+
+[TestClass]
+public sealed class SessionManagerBurstTests
+{
+    [TestMethod]
+    public async Task BurstOfArrivalsAfterLoading_DoesNotReadTheDiskAgain()
+    {
+        // ImDisk/VFD mounts produce volume + shell notifications, often twice, within a few seconds.
+        var monitor = new FakeDeviceMonitor();
+        var inventory = new FakeDriveInventory();
+        var fileSystem = new ControllableFileSystem();
+        var root = TestPaths.NewTempFolder();
+        var library = new GameCartridge.Core.Library.CartridgeLibrary(new GameCartridge.Core.Config.AppPaths(root), fileSystem, GameCartridge.Core.Logging.NullLog.Instance);
+        using var manager = new CartridgeSessionManager(monitor, inventory,
+            new GameCartridge.Core.Reading.CartridgeReader(fileSystem, GameCartridge.Core.Logging.NullLog.Instance), library, fileSystem,
+            InlineDispatcher.Instance, () => ["A:"], GameCartridge.Core.Logging.NullLog.Instance,
+            delay: (_, _) => Task.CompletedTask, resolveRoot: inventory.ResolveRoot, duplicateArrivalWindow: TimeSpan.FromSeconds(30));
+        var published = 0;
+        manager.SlotsChanged += (_, _) => Interlocked.Increment(ref published);
+        using var cartridge = VirtualCartridge.CreateValid();
+        manager.Start();
+        inventory.Insert("A:", cartridge.RootPath);
+
+        monitor.RaiseArrival("A:", GameCartridge.Core.Devices.DeviceEventSource.DeviceBroadcast);
+        await manager.WhenIdleAsync();
+        var reads = fileSystem.ReadCount;
+        var publishedAfterLoad = published;
+
+        monitor.RaiseArrival("A:", GameCartridge.Core.Devices.DeviceEventSource.ShellNotification);
+        monitor.RaiseArrival("A:", GameCartridge.Core.Devices.DeviceEventSource.DeviceBroadcast);
+        monitor.RaiseArrival("A:", GameCartridge.Core.Devices.DeviceEventSource.ShellNotification);
+        await manager.WhenIdleAsync();
+
+        Assert.AreEqual(reads, fileSystem.ReadCount, "Echo notifications must not touch the disk.");
+        Assert.AreEqual(publishedAfterLoad, published, "Echo notifications must not refresh the UI.");
+    }
+}
+
+[TestClass]
+public sealed class SessionManagerRecheckTests
+{
+    [TestMethod]
+    public async Task QuietRecheck_OfUnchangedCartridge_DoesNotRefreshTheUi()
+    {
+        var monitor = new FakeDeviceMonitor();
+        var inventory = new FakeDriveInventory();
+        var root = TestPaths.NewTempFolder();
+        var fs = GameCartridge.Core.IO.PhysicalFileSystem.Instance;
+        var library = new GameCartridge.Core.Library.CartridgeLibrary(new GameCartridge.Core.Config.AppPaths(root), fs, GameCartridge.Core.Logging.NullLog.Instance);
+        using var manager = new CartridgeSessionManager(monitor, inventory,
+            new GameCartridge.Core.Reading.CartridgeReader(fs, GameCartridge.Core.Logging.NullLog.Instance), library, fs,
+            InlineDispatcher.Instance, () => ["A:"], GameCartridge.Core.Logging.NullLog.Instance,
+            delay: (_, _) => Task.CompletedTask, resolveRoot: inventory.ResolveRoot, duplicateArrivalWindow: TimeSpan.Zero);
+        var published = 0;
+        manager.SlotsChanged += (_, _) => Interlocked.Increment(ref published);
+        using var cartridge = VirtualCartridge.CreateValid();
+        manager.Start();
+        inventory.Insert("A:", cartridge.RootPath);
+        monitor.RaiseArrival("A:");
+        await manager.WhenIdleAsync();
+        var before = published;
+        var version = manager.Slots.Single().Cartridge!.ContentVersion;
+
+        monitor.RaiseArrival("A:");
+        await manager.WhenIdleAsync();
+        Assert.AreEqual(before, published);
+
+        // A real change on the disk is still picked up.
+        File.WriteAllBytes(Path.Combine(cartridge.GcartPath, "banner.jpg"), [.. VirtualCartridge.Jpeg, 1, 2, 3]);
+        monitor.RaiseArrival("A:");
+        await manager.WhenIdleAsync();
+        Assert.AreEqual(before + 1, published);
+        Assert.AreNotEqual(version, manager.Slots.Single().Cartridge!.ContentVersion);
     }
 }

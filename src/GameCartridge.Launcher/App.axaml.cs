@@ -124,6 +124,7 @@ public partial class App : Application
             // Checked on every insertion, so the Settings switch applies immediately.
             _autoPlay = new AutoPlayBlocker(drive => config.SuppressAutoPlay && config.Drives.Contains(drive, StringComparer.OrdinalIgnoreCase), log);
             _autoPlay.Register();
+            WatchForExplorerWindows(_sessions, config, log);
         }
 
         _sound = new WindowsSoundPlayer(log);
@@ -134,6 +135,37 @@ public partial class App : Application
             AutoStart.Apply(config.Startup.LaunchAtLogin, exe, log);
 
         return new AppServices(config, log, library, _sessions, launchers, launch, audio, notifier, version, new DirectGamesStore(paths, log));
+    }
+
+    /// <summary>
+    /// Disk-image tools may open Explorer on the drive themselves (not through AutoPlay). After each new
+    /// insertion in a cartridge drive, Explorer windows on that drive are closed during a short, bounded period.
+    /// </summary>
+    private static void WatchForExplorerWindows(CartridgeSessionManager sessions, AppConfig config, ILog log)
+    {
+        TimeSpan[] checks = [TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(900), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(7)];
+        var closer = new ExplorerWindowCloser(log);
+        var seen = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
+
+        sessions.SlotsChanged += (_, slots) =>
+        {
+            foreach (var slot in slots)
+            {
+                if (seen.TryGetValue(slot.Drive, out var insertion) && insertion == slot.InsertionId)
+                    continue;
+
+                seen[slot.Drive] = slot.InsertionId;
+                if (!config.SuppressAutoPlay)
+                    continue;
+
+                var drive = slot.Drive;
+                foreach (var delay in checks)
+                    DispatcherTimer.RunOnce(() => closer.CloseWindowsOn(drive), delay);
+            }
+
+            foreach (var gone in seen.Keys.Where(d => slots.All(s => s.Drive != d)).ToList())
+                seen.Remove(gone);
+        };
     }
 
     private static string? ExtractIcon(AppPaths paths, ILog log)

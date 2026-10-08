@@ -20,7 +20,8 @@ public sealed record CachedCartridge(
     DateTime FirstSeenUtc,
     DateTime LastSeenUtc,
     int PlayCount,
-    DateTime? LastPlayedUtc = null)
+    DateTime? LastPlayedUtc = null,
+    string ContentVersion = "")
 {
     public string CartridgeId => Cartridge.CartridgeId;
 }
@@ -130,7 +131,7 @@ public sealed class CartridgeLibrary : ICartridgeLibrary
             record.LastSeen = now;
             _databaseStore.TrySave(_database);
 
-            item = Build(cartridge, folder, record);
+            item = Build(cartridge, folder, record, newManifest.Version());
             _items = null;
         }
 
@@ -196,7 +197,7 @@ public sealed class CartridgeLibrary : ICartridgeLibrary
                 var record = _database.Cartridges.FirstOrDefault(c => c.CartridgeId == cartridge.CartridgeId)
                              ?? new CartridgeRecord { CartridgeId = cartridge.CartridgeId, FirstSeen = Directory.GetCreationTimeUtc(folder), LastSeen = File.GetLastWriteTimeUtc(metadata) };
 
-                var item = Build(cartridge, folder, record);
+                var item = Build(cartridge, folder, record, LoadManifest(folder).Version());
                 if (File.Exists(item.BannerPath) && File.Exists(item.LabelPath) && File.Exists(item.LogoPath))
                     result.Add(item);
             }
@@ -209,7 +210,7 @@ public sealed class CartridgeLibrary : ICartridgeLibrary
         return result.OrderByDescending(c => c.LastSeenUtc).ToList();
     }
 
-    private static CachedCartridge Build(Cartridge cartridge, string folder, CartridgeRecord record)
+    private static CachedCartridge Build(Cartridge cartridge, string folder, CartridgeRecord record, string contentVersion)
     {
         var gcart = Path.Combine(folder, CartridgeLayout.FolderName);
         string Local(string relative) => PathSafety.Resolve(gcart, relative) ?? Path.Combine(gcart, "invalid");
@@ -234,7 +235,8 @@ public sealed class CartridgeLibrary : ICartridgeLibrary
             record.FirstSeen,
             record.LastSeen,
             record.PlayCount,
-            record.LastPlayed);
+            record.LastPlayed,
+            contentVersion);
     }
 
     private static void RemoveStaleFiles(string gcart, CacheManifest manifest)
@@ -273,6 +275,14 @@ public sealed class CartridgeLibrary : ICartridgeLibrary
 public sealed class CacheManifest
 {
     public Dictionary<string, CacheManifestEntry> Files { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Changes whenever any file of the cartridge changes (name, size or timestamp).</summary>
+    public string Version()
+    {
+        var text = string.Join('\n', Files.OrderBy(f => f.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(f => $"{f.Key.ToLowerInvariant()}|{f.Value.Length}|{f.Value.LastWriteUtc.Ticks}"));
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)))[..16];
+    }
 }
 
 public sealed record CacheManifestEntry(long Length, DateTime LastWriteUtc);

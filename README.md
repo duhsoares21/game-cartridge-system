@@ -57,7 +57,7 @@ Launcher options: `--verbose` (trace logging), `--tray` (start hidden; used by "
 Publish self-contained single-file executables:
 
 ```bash
-dotnet publish src/GameCartridge.Launcher -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/1.1.2
+dotnet publish src/GameCartridge.Launcher -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/1.1.3
 ```
 
 ## Local data
