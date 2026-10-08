@@ -7,6 +7,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/GameCartridge.Core.Tests/GameCartridge.Core.Tests.csproj" />
+    <Project Path="tests/GameCartridge.Launcher.Tests/GameCartridge.Launcher.Tests.csproj" />
     <Project Path="tests/GameCartridge.Windows.Tests/GameCartridge.Windows.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">

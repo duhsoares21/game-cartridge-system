@@ -97,7 +97,6 @@ Capture("03-loaded-starfield");
 
 await InsertAsync("B:", "cyberpunk");
 Capture("04-loaded-two-drives");
-Console.WriteLine($"B: playReady={viewModel.Game.IsPlayReady} inserted={viewModel.Game.IsInserted} origin={viewModel.Game.SelectedOrigin?.DisplayName} launching={viewModel.Game.IsLaunching}");
 
 viewModel.ShowCartridgesCommand.Execute(null);
 Capture("05-cartridges");
