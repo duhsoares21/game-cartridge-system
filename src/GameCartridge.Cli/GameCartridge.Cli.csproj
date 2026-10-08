@@ -10,6 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="..\GameCartridge.Core\GameCartridge.Core.csproj" />
     <ProjectReference Include="..\GameCartridge.Windows\GameCartridge.Windows.csproj" />
+    <ProjectReference Include="..\GameCartridge.Production\GameCartridge.Production.csproj" />
   </ItemGroup>
 
 </Project>

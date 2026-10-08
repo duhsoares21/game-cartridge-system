@@ -26,6 +26,10 @@ internal static class CliApp
             "validate" => await InspectCommands.ValidateAsync(args[1..]),
             "inspect" => await InspectCommands.InspectAsync(args[1..]),
             "list" => await InspectCommands.ListAsync(args[1..]),
+            "create" => await ProductionCommands.CreateAsync(args[1..]),
+            "write" => await ProductionCommands.WriteAsync(args[1..]),
+            "label" => await ProductionCommands.LabelAsync(args[1..]),
+            "preview" => ProductionCommands.Preview(args[1..]),
             _ => Unknown(args[0])
         };
     }
@@ -43,6 +47,16 @@ internal static class CliApp
             Game Cartridge System CLI
 
             Usage:
+              GameCartridge.Cli create --name <game> --origin <steam|xbox|epic|direct> --id <id> [--origin .. --id ..]
+                  --banner <file> --label <file> --logo <file> [--background <file>] [--sound <file> --sound-mode sfx|bgm]
+                  [--cartridge <ID>] [--accent #RRGGBB] [--description ..] [--release YYYY-MM-DD] --out <folder>
+                  Builds and validates a virtual cartridge folder.
+              GameCartridge.Cli write <A:> <folder> [--overwrite]
+                  Writes a cartridge folder to a disk and verifies every file (same checks as the Writer).
+              GameCartridge.Cli label <folder | A:> [--out <folder>] [--dpi 600]
+                  Renders print-ready front and spine labels (PNG + PDF with crop marks).
+              GameCartridge.Cli preview <folder>
+                  Opens the launcher showing the cartridge, without physical media.
               GameCartridge.Cli validate <A: | folder>
                   Validates a cartridge. Exit codes: 0 valid, 1 invalid, 2 unsupported, 3 I/O error.
               GameCartridge.Cli inspect <A: | folder>

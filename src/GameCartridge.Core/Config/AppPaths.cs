@@ -19,4 +19,6 @@ public sealed class AppPaths(string root)
     public string CartridgeCacheFolder => Path.Combine(Root, "cache", "cartridges");
 
     public string LogsFolder => Path.Combine(Root, "logs");
+
+    public string TemplatesFolder => Path.Combine(Root, "templates");
 }

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>GameCartridge.Production</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Same Skia build Avalonia ships with. -->
+    <PackageReference Include="SkiaSharp" Version="2.88.9" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GameCartridge.Core\GameCartridge.Core.csproj" />
+  </ItemGroup>
+
+</Project>

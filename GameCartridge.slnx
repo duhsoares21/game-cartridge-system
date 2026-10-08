@@ -3,6 +3,7 @@
     <Project Path="src/GameCartridge.Cli/GameCartridge.Cli.csproj" />
     <Project Path="src/GameCartridge.Core/GameCartridge.Core.csproj" />
     <Project Path="src/GameCartridge.Launcher/GameCartridge.Launcher.csproj" />
+    <Project Path="src/GameCartridge.Production/GameCartridge.Production.csproj" />
     <Project Path="src/GameCartridge.Windows/GameCartridge.Windows.csproj" />
   </Folder>
   <Folder Name="/tests/">
