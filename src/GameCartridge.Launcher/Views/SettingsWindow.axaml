@@ -1,0 +1,66 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:GameCartridge.Launcher.ViewModels"
+        x:Class="GameCartridge.Launcher.Views.SettingsWindow"
+        x:DataType="vm:SettingsViewModel"
+        Title="Game Cartridge System — Settings"
+        Icon="/Assets/app.ico"
+        Width="520" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource WindowBackgroundBrush}">
+
+  <Window.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="1.4" />
+      <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+      <Setter Property="Margin" Value="0,14,0,6" />
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="Background" Value="#10151D" />
+      <Setter Property="BorderBrush" Value="#263040" />
+    </Style>
+  </Window.Styles>
+
+  <StackPanel Margin="28,22,28,24">
+    <TextBlock Text="SETTINGS" FontSize="20" FontWeight="Bold" LetterSpacing="2.4" Foreground="{StaticResource TextPrimaryBrush}" />
+
+    <TextBlock Classes="label" Text="CARTRIDGE DRIVES" />
+    <TextBox Text="{Binding Drives}" Watermark="A:, B:" />
+    <TextBlock Text="Drives watched for cartridges. Add the letter used by your USB or virtual floppy drive." FontSize="12"
+               Foreground="{StaticResource TextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+    <TextBlock Text="{Binding DrivesError}" IsVisible="{Binding HasDrivesError}" FontSize="12" Foreground="{StaticResource ErrorBrush}" Margin="0,4,0,0" />
+
+    <TextBlock Classes="label" Text="CARTRIDGE SOUND" />
+    <Grid ColumnDefinitions="Auto,16,*,48">
+      <CheckBox Content="Enabled" IsChecked="{Binding AudioEnabled}" />
+      <Slider Grid.Column="2" Minimum="0" Maximum="1" Value="{Binding Volume}" VerticalAlignment="Center" />
+      <TextBlock Grid.Column="3" Text="{Binding Volume, StringFormat={}{0:P0}}" VerticalAlignment="Center" HorizontalAlignment="Right"
+                 Foreground="{StaticResource TextSecondaryBrush}" />
+    </Grid>
+
+    <TextBlock Classes="label" Text="LAUNCH" />
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBlock Text="Seconds on the launch screen before the game starts (Cancel works meanwhile)" FontSize="13" TextWrapping="Wrap"
+                 Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+      <NumericUpDown Grid.Column="1" Minimum="0" Maximum="10" Increment="1" Value="{Binding CountdownSeconds}" Width="120" Margin="12,0,0,0" FormatString="0" />
+    </Grid>
+
+    <TextBlock Classes="label" Text="WINDOW" />
+    <StackPanel Spacing="6">
+      <CheckBox Content="Start with Windows (in the notification area)" IsChecked="{Binding LaunchAtLogin}" />
+      <CheckBox Content="Closing the window keeps the launcher in the notification area" IsChecked="{Binding MinimizeToTray}" />
+      <CheckBox Content="Always on top" IsChecked="{Binding AlwaysOnTop}" />
+    </StackPanel>
+    <Grid ColumnDefinitions="Auto,*" Margin="0,10,0,0">
+      <TextBlock Text="Esc key" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+      <ComboBox Grid.Column="1" ItemsSource="{Binding EscapeOptions}" SelectedItem="{Binding Escape}" HorizontalAlignment="Stretch" />
+    </Grid>
+
+    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" Margin="0,26,0,0">
+      <Button Classes="outline" Content="CANCEL" Command="{Binding CancelCommand}" />
+      <Button Classes="outline primary" Content="SAVE" Command="{Binding SaveCommand}" IsDefault="True" />
+    </StackPanel>
+  </StackPanel>
+</Window>

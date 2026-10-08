@@ -19,7 +19,8 @@ public sealed record CachedCartridge(
     string? AudioPath,
     DateTime FirstSeenUtc,
     DateTime LastSeenUtc,
-    int PlayCount)
+    int PlayCount,
+    DateTime? LastPlayedUtc = null)
 {
     public string CartridgeId => Cartridge.CartridgeId;
 }
@@ -232,7 +233,8 @@ public sealed class CartridgeLibrary : ICartridgeLibrary
             Optional(cartridge.Audio?.File),
             record.FirstSeen,
             record.LastSeen,
-            record.PlayCount);
+            record.PlayCount,
+            record.LastPlayed);
     }
 
     private static void RemoveStaleFiles(string gcart, CacheManifest manifest)

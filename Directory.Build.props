@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
-    <Version>1.0.1</Version>
+    <Version>1.1.0</Version>
     <Company>Game Cartridge System</Company>
     <Product>Game Cartridge System</Product>
     <WindowsTargetFramework>net10.0-windows10.0.19041.0</WindowsTargetFramework>

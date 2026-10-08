@@ -458,7 +458,9 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
     private CartridgeViewModel GetCartridgeViewModel(CachedCartridge cartridge)
     {
         if (_cartridgeViewModels.TryGetValue(cartridge.CartridgeId, out var existing) &&
-            existing.Source.LastSeenUtc == cartridge.LastSeenUtc)
+            existing.Source.LastSeenUtc == cartridge.LastSeenUtc &&
+            existing.Source.PlayCount == cartridge.PlayCount &&
+            existing.Source.LastPlayedUtc == cartridge.LastPlayedUtc)
             return existing;
 
         var created = new CartridgeViewModel(cartridge, _services.Log);

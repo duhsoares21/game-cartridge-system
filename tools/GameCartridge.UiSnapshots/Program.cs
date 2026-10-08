@@ -100,6 +100,9 @@ Capture("04-loaded-two-drives");
 
 viewModel.ShowCartridgesCommand.Execute(null);
 Capture("05-cartridges");
+viewModel.Cartridges.ShowShelfCommand.Execute(null);
+Capture("05b-shelf");
+viewModel.Cartridges.ShowGridCommand.Execute(null);
 viewModel.ShowGameCommand.Execute(null);
 
 viewModel.Game.PlayCommand.Execute(null);
@@ -169,6 +172,13 @@ writer.ShowFloppyPreviewCommand.Execute(null);
 CaptureWriter("10-writer-floppy-preview");
 writer.ShowLabelPreviewCommand.Execute(null);
 CaptureWriter("11-writer-label-preview");
+
+var settingsWindow = new GameCartridge.Launcher.Views.SettingsWindow();
+settingsWindow.DataContext = new SettingsViewModel(config, () => { }, () => { });
+settingsWindow.Show();
+Pump(900);
+settingsWindow.CaptureRenderedFrame()?.Save(Path.Combine(output, "12-settings.png"));
+Console.WriteLine(Path.Combine(output, "12-settings.png"));
 
 return 0;
 

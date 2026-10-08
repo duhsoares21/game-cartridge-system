@@ -56,6 +56,25 @@ public sealed class CartridgeViewModel : ObservableObject
             }
         };
         FloppyEdgeBrush = body.Mix(new Rgb(0, 0, 0), 0.5).Brush();
+
+        // Ambient light behind the Game screen: accent from the top, secondary colour from the bottom.
+        var secondary = Rgb.TryParse(cartridge.Appearance?.SecondaryColor, out var s) ? s : accent;
+        AmbientBrush = new RadialGradientBrush
+        {
+            Center = new RelativePoint(0.5, 0.0, RelativeUnit.Relative),
+            GradientOrigin = new RelativePoint(0.5, 0.0, RelativeUnit.Relative),
+            RadiusX = new RelativeScalar(0.75, RelativeUnit.Relative),
+            RadiusY = new RelativeScalar(0.9, RelativeUnit.Relative),
+            GradientStops = { new GradientStop(accent.ToColor(0x22), 0), new GradientStop(accent.ToColor(0x00), 1) }
+        };
+        AmbientLowBrush = new RadialGradientBrush
+        {
+            Center = new RelativePoint(0.5, 1.0, RelativeUnit.Relative),
+            GradientOrigin = new RelativePoint(0.5, 1.0, RelativeUnit.Relative),
+            RadiusX = new RelativeScalar(0.6, RelativeUnit.Relative),
+            RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
+            GradientStops = { new GradientStop(secondary.ToColor(0x1C), 0), new GradientStop(secondary.ToColor(0x00), 1) }
+        };
     }
 
     public CachedCartridge Source { get; }
@@ -89,6 +108,10 @@ public sealed class CartridgeViewModel : ObservableObject
     public string PlatformsText { get; }
 
     public string LaunchHint => $"PRESS TO LAUNCH {TitleUpper}";
+
+    public IBrush AmbientBrush { get; }
+
+    public IBrush AmbientLowBrush { get; }
 
     public Color AccentColor { get; }
 

@@ -38,6 +38,16 @@ public partial class MainWindow : Window, IWindowHost
             WindowState = WindowState.FullScreen;
 
         viewModel.MinimizeRequested += (_, _) => WindowState = WindowState.Minimized;
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainWindowViewModel.IsGameTab))
+                FadeIn(viewModel.IsGameTab ? GameTab : CartridgesTab, 180);
+        };
+        LaunchScreen.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty && LaunchScreen.IsVisible)
+                FadeIn(LaunchScreen, 260);
+        };
         TitleBar.PointerPressed += OnTitleBarPointerPressed;
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
     }
@@ -153,6 +163,19 @@ public partial class MainWindow : Window, IWindowHost
 
         return true;
     }
+
+    private static void FadeIn(Control control, int milliseconds) =>
+        _ = new Avalonia.Animation.Animation
+        {
+            Duration = TimeSpan.FromMilliseconds(milliseconds),
+            FillMode = Avalonia.Animation.FillMode.Forward,
+            Easing = new Avalonia.Animation.Easings.CubicEaseOut(),
+            Children =
+            {
+                new Avalonia.Animation.KeyFrame { Cue = new Avalonia.Animation.Cue(0), Setters = { new Avalonia.Styling.Setter(OpacityProperty, 0d) } },
+                new Avalonia.Animation.KeyFrame { Cue = new Avalonia.Animation.Cue(1), Setters = { new Avalonia.Styling.Setter(OpacityProperty, 1d) } }
+            }
+        }.RunAsync(control);
 
     private void ToggleMaximize() =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;

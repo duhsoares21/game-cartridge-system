@@ -79,10 +79,10 @@
 
       <!-- Content -->
       <Panel Grid.Row="2" Background="{StaticResource WindowGradientBrush}">
-        <Panel IsVisible="{Binding IsGameTab}">
+        <Panel x:Name="GameTab" IsVisible="{Binding IsGameTab}">
           <views:GameView DataContext="{Binding Game}" />
         </Panel>
-        <Panel IsVisible="{Binding IsCartridgesTab}">
+        <Panel x:Name="CartridgesTab" IsVisible="{Binding IsCartridgesTab}">
           <views:CartridgesView DataContext="{Binding Cartridges}" />
         </Panel>
       </Panel>
@@ -107,7 +107,7 @@
     </Grid>
 
     <!-- Launch screen: covers the whole window, no bars -->
-    <views:LaunchOverlay DataContext="{Binding Launch}" IsVisible="{Binding IsVisible}" />
+    <views:LaunchOverlay x:Name="LaunchScreen" DataContext="{Binding Launch}" IsVisible="{Binding IsVisible}" />
 
     <!-- In-window notification -->
     <Border IsVisible="{Binding Toast.IsVisible}" HorizontalAlignment="Right" VerticalAlignment="Bottom"

@@ -150,11 +150,11 @@ Formato do id em cada loja:
 | `steam` | AppID numérico | `1091500` | URL da loja: `store.steampowered.com/app/1091500/...` |
 | `xbox` | AUMID: `PackageFamilyName!AppId` | `BethesdaSoftworks.ProjectGold_3275kfvn8vcwc!Game` | PowerShell: `Get-StartApps` lista o AppID de cada app instalado |
 | `epic` | AppName da Epic | `Fortnite` | arquivos `.item` em `C:\ProgramData\Epic\EpicGamesLauncher\Data\Manifests` (campo `AppName`) |
-| `direct` | nome lógico, nunca um caminho | `quake` | você define no PC (arquivo `direct-games.json`, Fase 4) |
+| `direct` | nome lógico, nunca um caminho | `quake` | no primeiro Play o launcher pede para você localizar o `.exe`; fica salvo só neste PC (`databasedirect-games.json`) |
 
 - O app detecta em quais dessas lojas o jogo está **instalado**. Se estiver em mais de uma, aparece um seletor de loja perto do Play.
 - Uma plataforma desconhecida (ex.: `gog`) é ignorada com aviso, mas é preciso pelo menos uma suportada.
-- **Steam, Xbox e Epic** abrem jogos. `direct` (executável local) ainda não está implementado.
+- **Steam, Xbox, Epic e direct** abrem jogos.
 
 #### `artwork`
 
@@ -189,7 +189,36 @@ Se uma cor deixar o texto ilegível sobre o fundo escuro, o launcher a clareia a
 
 ---
 
-## 4. Testando com o VFD
+## 4. Criando o cartucho
+
+O jeito mais fácil é o **Cartridge Writer** (`GameCartridge.Writer.exe`, também no menu da bandeja do launcher):
+preencha o jogo, as lojas e os arquivos, confira as prévias (launcher, disquete e etiqueta impressa), escolha o drive e
+clique em **WRITE CARTRIDGE**. Ele valida tudo, grava só a pasta `GCART` e confere cada arquivo lido de volta.
+
+- **SAVE FOLDER...** salva a pasta do cartucho para você copiar para uma imagem do VFD.
+- **LABELS...** exporta a etiqueta frontal e a lombada (PNG e PDF a 600 DPI, com marcas de corte).
+- **CREATE STICKER FROM BANNER** gera o `label` (660 × 510) a partir do centro do banner.
+- **Templates** guardam o jogo inteiro; ao carregar, o próximo número (`-002`, `-003`…) é atribuído.
+
+Pela linha de comando:
+
+```bash
+GameCartridge.Cli.exe create --name "Cyberpunk 2077" --origin steam --id 1091500 --banner banner.jpg --label label.jpg --logo logo.png --out .Cyberpunk2077
+```
+
+```bash
+GameCartridge.Cli.exe write A: .Cyberpunk2077
+```
+
+```bash
+GameCartridge.Cli.exe label .Cyberpunk2077 --out .abels
+```
+
+```bash
+GameCartridge.Cli.exe preview .Cyberpunk2077
+```
+
+## 5. Testando com o VFD
 
 1. Crie uma imagem de disquete **1,44 MB** formatada em **FAT12**.
 2. Copie a pasta `GCART` para a raiz da imagem.
@@ -212,7 +241,7 @@ Se uma cor deixar o texto ilegível sobre o fundo escuro, o launcher a clareia a
    src\GameCartridge.Cli\bin\Debug\net10.0-windows10.0.19041.0\GameCartridge.Cli.exe inspect A:
    ```
 
-## 5. Mensagens de erro e o que significam
+## 6. Mensagens de erro e o que significam
 
 | Tela | Causa |
 |---|---|

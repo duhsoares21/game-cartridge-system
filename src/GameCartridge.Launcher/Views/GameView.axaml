@@ -243,6 +243,10 @@
     </Panel>
 
     <!-- ===================== LOADED ===================== -->
+    <!-- Ambient light in the cartridge colours -->
+    <Border IsVisible="{Binding IsLoaded}" Background="{Binding Cartridge.AmbientBrush}" IsHitTestVisible="False" />
+    <Border IsVisible="{Binding IsLoaded}" Background="{Binding Cartridge.AmbientLowBrush}" IsHitTestVisible="False" />
+
     <ScrollViewer x:Name="LoadedScroll" IsVisible="{Binding IsLoaded}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
       <Grid x:Name="LoadedRoot" RowDefinitions="Auto,Auto,Auto,*" Margin="16,16,16,12" DataContext="{Binding Cartridge}"
             x:DataType="vm:CartridgeViewModel">

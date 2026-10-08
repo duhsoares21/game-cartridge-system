@@ -37,9 +37,45 @@
     <Style Selector="Button.card.active:pointerover /template/ ContentPresenter" x:DataType="vm:CartridgeCardViewModel">
       <Setter Property="BorderBrush" Value="{Binding Cartridge.AccentBrush}" />
     </Style>
+
+    <!-- Shelf spines -->
+    <Style Selector="Button.spine">
+      <Setter Property="Width" Value="54" />
+      <Setter Property="Height" Value="250" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="0,0,6,0" />
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+      <Setter Property="RenderTransform" Value="translateY(0px)" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.15" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Button.spine:pointerover">
+      <Setter Property="RenderTransform" Value="translateY(-14px)" />
+    </Style>
+
+    <Style Selector="Button.chip">
+      <Setter Property="Background" Value="#10151D" />
+      <Setter Property="BorderBrush" Value="#2A3342" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="Button.chip.selected">
+      <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+      <Setter Property="BorderBrush" Value="#7C9CFF" />
+      <Setter Property="Background" Value="#18213A" />
+    </Style>
   </UserControl.Styles>
 
-  <Grid RowDefinitions="Auto,*" Margin="34,26,14,0">
+  <Grid RowDefinitions="Auto,Auto,*" Margin="34,24,14,0">
     <Grid ColumnDefinitions="*,Auto" Margin="0,0,20,0">
       <StackPanel Spacing="6">
         <TextBlock Text="CARTRIDGE COLLECTION" FontSize="22" FontWeight="Bold" LetterSpacing="3" Foreground="#E8ECF3" />
@@ -49,8 +85,23 @@
       <TextBlock Grid.Column="1" Classes="caption" Text="{Binding CountText}" VerticalAlignment="Bottom" />
     </Grid>
 
+    <!-- Search, sort and view -->
+    <Grid Grid.Row="1" ColumnDefinitions="320,*,Auto" Margin="0,18,20,0" IsVisible="{Binding !IsEmpty}">
+      <TextBox Text="{Binding SearchText}" Watermark="Search title, ID, store or genre" Background="#10151D" BorderBrush="#263040" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="16,0,0,0" VerticalAlignment="Center">
+        <TextBlock Classes="caption" Text="SORT" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <Button Classes="chip" Classes.selected="{Binding IsSortRecent}" Content="RECENT" Command="{Binding SortRecentCommand}" />
+        <Button Classes="chip" Classes.selected="{Binding IsSortName}" Content="NAME" Command="{Binding SortNameCommand}" />
+        <Button Classes="chip" Classes.selected="{Binding IsSortPlayed}" Content="MOST PLAYED" Command="{Binding SortPlayedCommand}" />
+      </StackPanel>
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <Button Classes="chip" Classes.selected="{Binding IsGrid}" Content="FLOPPIES" Command="{Binding ShowGridCommand}" />
+        <Button Classes="chip" Classes.selected="{Binding IsShelf}" Content="SHELF" Command="{Binding ShowShelfCommand}" />
+      </StackPanel>
+    </Grid>
+
     <!-- Empty collection -->
-    <StackPanel Grid.Row="1" IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" Margin="0,0,0,60">
+    <StackPanel Grid.Row="2" IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" Margin="0,0,0,60">
       <Viewbox Width="96" Height="96" Opacity="0.45" HorizontalAlignment="Center">
         <Canvas Width="100" Height="100">
           <Path Data="{StaticResource FloppyBodyGeometry}" Stroke="#C9D3E3" StrokeThickness="1.6" StrokeDashArray="4,3" />
@@ -63,7 +114,17 @@
                  FontSize="14" Foreground="{StaticResource TextMutedBrush}" />
     </StackPanel>
 
-    <ScrollViewer Grid.Row="1" Margin="0,22,0,0" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !IsEmpty}">
+    <TextBlock Grid.Row="2" IsVisible="{Binding IsNoMatch}" Text="No cartridge matches the search." HorizontalAlignment="Center" VerticalAlignment="Center"
+               FontSize="15" Foreground="{StaticResource TextMutedBrush}" />
+
+    <!-- Grid of floppies -->
+    <ScrollViewer Grid.Row="2" Margin="0,20,0,0" HorizontalScrollBarVisibility="Disabled">
+      <ScrollViewer.IsVisible>
+        <MultiBinding Converter="{x:Static BoolConverters.And}">
+          <Binding Path="HasItems" />
+          <Binding Path="IsGrid" />
+        </MultiBinding>
+      </ScrollViewer.IsVisible>
       <ItemsControl ItemsSource="{Binding Items}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
@@ -75,15 +136,14 @@
             <Button Classes="card" Classes.active="{Binding IsActive}" Command="{Binding OpenCommand}"
                     AutomationProperties.Name="{Binding Cartridge.Title}" ToolTip.Tip="{Binding Cartridge.Title}">
               <StackPanel Spacing="0">
-                <!-- The floppy, drawn in the cartridge accent colour, with the label image as sticker -->
                 <views:FloppyView DataContext="{Binding Cartridge}" Width="188" Height="188" HorizontalAlignment="Center" />
-
                 <TextBlock Text="{Binding Cartridge.TitleUpper}" Margin="2,16,0,0" FontSize="14" FontWeight="Bold" LetterSpacing="1.4"
                            Foreground="#E8ECF3" TextTrimming="CharacterEllipsis" />
                 <TextBlock Text="{Binding Cartridge.CartridgeId}" Margin="2,4,0,0" FontSize="12" LetterSpacing="1.2"
                            Foreground="{StaticResource TextMutedBrush}" />
                 <TextBlock Text="{Binding Cartridge.PlatformsText}" Margin="2,8,0,0" FontSize="11" FontWeight="SemiBold" LetterSpacing="1.2"
                            Foreground="{Binding Cartridge.AccentBrush}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding PlaysText}" Margin="2,6,0,0" FontSize="11" Foreground="#7D8697" TextTrimming="CharacterEllipsis" />
                 <Border IsVisible="{Binding IsActive}" Margin="0,12,0,0" HorizontalAlignment="Left" Padding="10,4" CornerRadius="4"
                         Background="{Binding Cartridge.AccentSoftBrush}" BorderBrush="{Binding Cartridge.AccentBrush}" BorderThickness="1">
                   <StackPanel Orientation="Horizontal" Spacing="7">
@@ -96,6 +156,66 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
+    </ScrollViewer>
+
+    <!-- Shelf of spines -->
+    <ScrollViewer Grid.Row="2" Margin="0,20,20,16" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+      <ScrollViewer.IsVisible>
+        <MultiBinding Converter="{x:Static BoolConverters.And}">
+          <Binding Path="HasItems" />
+          <Binding Path="IsShelf" />
+        </MultiBinding>
+      </ScrollViewer.IsVisible>
+      <StackPanel VerticalAlignment="Center">
+        <ItemsControl ItemsSource="{Binding Items}" Margin="18,0">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CartridgeCardViewModel">
+              <Button Classes="spine" Command="{Binding OpenCommand}" Background="{Binding Cartridge.FloppyBodyBrush}"
+                      BorderBrush="{Binding Cartridge.FloppyEdgeBrush}" ToolTip.Tip="{Binding PlaysText}"
+                      AutomationProperties.Name="{Binding Cartridge.Title}">
+                <Grid RowDefinitions="*,Auto">
+                  <Border Background="#66000000" Margin="5,6,5,0" CornerRadius="2">
+                    <LayoutTransformControl HorizontalAlignment="Center" VerticalAlignment="Center">
+                      <LayoutTransformControl.LayoutTransform>
+                        <RotateTransform Angle="-90" />
+                      </LayoutTransformControl.LayoutTransform>
+                      <StackPanel Width="200" Spacing="1">
+                        <TextBlock Text="{Binding Cartridge.TitleUpper}" FontSize="13" FontWeight="Bold" LetterSpacing="1.2"
+                                   Foreground="White" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding Cartridge.CartridgeId}" FontSize="9" LetterSpacing="1" Foreground="#D6DCE6" HorizontalAlignment="Center" />
+                      </StackPanel>
+                    </LayoutTransformControl>
+                  </Border>
+                  <Ellipse Grid.Row="1" Width="8" Height="8" Margin="0,8,0,8" Fill="#F1F4F9" IsVisible="{Binding IsActive}" ToolTip.Tip="{Binding DriveText}" />
+                  <Ellipse Grid.Row="1" Width="8" Height="8" Margin="0,8,0,8" Fill="#40000000" IsVisible="{Binding !IsActive}" />
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <!-- the shelf board -->
+        <Border Height="14" CornerRadius="2" Margin="0,0,0,0">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+              <GradientStop Color="#3A4458" Offset="0" />
+              <GradientStop Color="#1A202B" Offset="1" />
+            </LinearGradientBrush>
+          </Border.Background>
+        </Border>
+        <Border Height="18" Opacity="0.5">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+              <GradientStop Color="#55000000" Offset="0" />
+              <GradientStop Color="#00000000" Offset="1" />
+            </LinearGradientBrush>
+          </Border.Background>
+        </Border>
+      </StackPanel>
     </ScrollViewer>
   </Grid>
 </UserControl>

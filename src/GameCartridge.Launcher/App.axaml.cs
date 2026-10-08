@@ -176,6 +176,43 @@ public partial class App : Application
 
     private void OnTrayOpen(object? sender, EventArgs e) => _window?.BringToFront();
 
+    private void OnTraySettings(object? sender, EventArgs e)
+    {
+        if (_window is null || _config is null)
+            return;
+
+        _window.BringToFront();
+        var settings = new SettingsWindow();
+        settings.DataContext = new SettingsViewModel(_config.Current, ApplySettings, settings.Close);
+        settings.ShowDialog(_window);
+    }
+
+    private void ApplySettings()
+    {
+        var config = _config!.Current;
+        if (!_isPreview)
+            _config.Save();
+        if (!_isPreview && Environment.ProcessPath is { } exe)
+            AutoStart.Apply(config.Startup.LaunchAtLogin, exe, _log!);
+        if (_window is not null)
+            _window.Topmost = config.Ui.AlwaysOnTop;
+        _log?.Info(Category, "Settings saved", ("drives", string.Join(",", config.Drives)));
+        _sessions?.RequestScan();
+    }
+
+    private void OnTrayWriter(object? sender, EventArgs e)
+    {
+        var writer = Path.Combine(AppContext.BaseDirectory, "GameCartridge.Writer.exe");
+        if (!File.Exists(writer))
+        {
+            _viewModel?.Toast.Show("WRITER NOT FOUND", "GameCartridge.Writer.exe is not next to the launcher.");
+            _window?.BringToFront();
+            return;
+        }
+
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(writer) { UseShellExecute = false });
+    }
+
     private void OnTrayReadCartridge(object? sender, EventArgs e)
     {
         _window?.BringToFront();

@@ -71,3 +71,20 @@ spec, **this document wins**.
 
 Finding a game process that a store starts has no event available without admin rights, so start
 detection uses a bounded series of checks (1, 2, 4, 8… s up to the start timeout). Exit is event-driven.
+
+## 8. Writer, Production and Collection (amends SPEC-003, SPEC-010, SPEC-011, SPEC-014)
+
+- **Writer** (`GameCartridge.Writer.exe`): every edit re-stages the cartridge in a temp folder and validates
+  it with the launcher's reader. Write order puts `cartridge.json` last; verification re-reads every file
+  (SHA-256) and re-validates the disk. Only `GCART\` is replaced; overwrite needs confirmation.
+- **Formatting** uses Windows' own Format dialog (`SHFormatDrive`) after an in-app confirmation.
+- **Templates** keep a private copy of their artwork; loading one assigns the next free number
+  (`PREFIX-001`, `-002`…) based on cartridges seen on this PC and written in the session.
+- **Labels**: front 69.85 × 53.975 mm and spine 15 × 54 mm, 1.5 mm bleed, 2 mm safe area, exported as PNG and
+  as PDF (page = label + crop-mark margin, TrimBox/BleedBox set). Print at 100 %.
+- **CLI**: `create`, `write` (same checks as the Writer, `--overwrite` required to replace), `label`,
+  `preview` (launcher `--preview <folder>`: temp library, simulated launch).
+- **Direct games**: on Play, an unmapped `direct` id opens a "Locate game" dialog; the chosen executable is
+  stored only in `database\direct-games.json`.
+- **Collection**: search, sort (recent / name / most played), play statistics, floppy grid or shelf of
+  spines. **Settings** live in the tray menu so the top bar keeps only Game and Cartridges.

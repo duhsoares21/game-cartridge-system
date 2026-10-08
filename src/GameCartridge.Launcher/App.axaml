@@ -15,6 +15,8 @@
           <NativeMenu>
             <NativeMenuItem Header="Open Game Cartridge System" Click="OnTrayOpen" />
             <NativeMenuItem Header="Read Cartridge" Click="OnTrayReadCartridge" />
+            <NativeMenuItem Header="Cartridge Writer..." Click="OnTrayWriter" />
+            <NativeMenuItem Header="Settings..." Click="OnTraySettings" />
             <NativeMenuItemSeparator />
             <NativeMenuItem Header="Exit" Click="OnTrayExit" />
           </NativeMenu>
