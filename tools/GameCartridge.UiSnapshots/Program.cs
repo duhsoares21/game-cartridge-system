@@ -1,0 +1,165 @@
+using Avalonia;
+using Avalonia.Headless;
+using Avalonia.Threading;
+using GameCartridge.Core.Audio;
+using GameCartridge.Core.Config;
+using GameCartridge.Core.Devices;
+using GameCartridge.Core.IO;
+using GameCartridge.Core.Launching;
+using GameCartridge.Core.Library;
+using GameCartridge.Core.Logging;
+using GameCartridge.Core.Model;
+using GameCartridge.Core.Reading;
+using GameCartridge.Core.Session;
+using GameCartridge.Launcher;
+using GameCartridge.Launcher.Infrastructure;
+using GameCartridge.Launcher.ViewModels;
+using GameCartridge.Launcher.Views;
+
+// Renders the launcher screens to PNG files without a display, a floppy drive or a store.
+//   GameCartridge.UiSnapshots <samples-folder> <output-folder>
+// <samples-folder> contains virtual cartridges: <name>\GCART\cartridge.json ...
+
+if (args.Length != 2)
+{
+    Console.Error.WriteLine("Usage: GameCartridge.UiSnapshots <samples-folder> <output-folder>");
+    return 64;
+}
+
+var samples = Path.GetFullPath(args[0]);
+var output = Path.GetFullPath(args[1]);
+Directory.CreateDirectory(output);
+
+AppBuilder.Configure<App>()
+    .UseSkia()
+    .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+    .WithInterFont()
+    .SetupWithoutStarting();
+
+var log = new TextLog(LogLevel.Warning, null, Console.WriteLine);
+var paths = new AppPaths(Path.Combine(Path.GetTempPath(), "gcs-snapshots", Guid.NewGuid().ToString("N")));
+var config = new AppConfig().Normalize();
+config.Launch.CountdownSeconds = 30;
+var library = new CartridgeLibrary(paths, PhysicalFileSystem.Instance, log);
+var monitor = new SnapshotMonitor();
+var inventory = new SnapshotInventory();
+var dispatcher = new AvaloniaUiDispatcher();
+var sessions = new CartridgeSessionManager(monitor, inventory, new CartridgeReader(PhysicalFileSystem.Instance, log), library,
+    PhysicalFileSystem.Instance, dispatcher, () => config.Drives, log, resolveRoot: inventory.Resolve);
+var launchers = new GameLauncherRegistry([new SnapshotLauncher()]);
+var launch = new LaunchSession(launchers, library, dispatcher, log, () => TimeSpan.FromSeconds(30), () => TimeSpan.FromSeconds(30));
+var services = new AppServices(config, log, library, sessions, launchers, launch,
+    new CartridgeAudioController(new NullSoundPlayer(), () => config.Audio, log), new SnapshotNotifier(), "1.0.0");
+
+var viewModel = new MainWindowViewModel(services);
+var window = new MainWindow(viewModel, config, log) { Width = 1168, Height = 820 };
+viewModel.Attach(new SnapshotHost());
+window.Show();
+viewModel.Start();
+
+void Pump(int milliseconds = 300)
+{
+    var until = DateTime.UtcNow.AddMilliseconds(milliseconds);
+    while (DateTime.UtcNow < until)
+    {
+        Dispatcher.UIThread.RunJobs();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        Thread.Sleep(15);
+    }
+}
+
+void Capture(string name)
+{
+    Pump(700);
+    var frame = window.CaptureRenderedFrame();
+    var file = Path.Combine(output, name + ".png");
+    frame?.Save(file);
+    Console.WriteLine(file);
+}
+
+async Task InsertAsync(string drive, string sample)
+{
+    inventory.Insert(drive, Path.Combine(samples, sample));
+    monitor.Arrive(drive);
+    var wait = sessions.WhenIdleAsync();
+    while (!wait.IsCompleted)
+        Pump(50);
+    await wait;
+}
+
+Capture("01-empty");
+
+viewModel.Game.ShowReading(new DriveSlot("A:", CartridgeState.Validating, Guid.NewGuid(), 99, null, null, LoadingStep.Validating, 0.62));
+Capture("02-reading");
+
+await InsertAsync("A:", "starfield");
+Capture("03-loaded-starfield");
+
+await InsertAsync("B:", "cyberpunk");
+Capture("04-loaded-two-drives");
+Console.WriteLine($"B: playReady={viewModel.Game.IsPlayReady} inserted={viewModel.Game.IsInserted} origin={viewModel.Game.SelectedOrigin?.DisplayName} launching={viewModel.Game.IsLaunching}");
+
+viewModel.ShowCartridgesCommand.Execute(null);
+Capture("05-cartridges");
+viewModel.ShowGameCommand.Execute(null);
+
+viewModel.Game.PlayCommand.Execute(null);
+Capture("06-launching");
+viewModel.CancelLaunchCommand.Execute(null);
+Pump();
+
+inventory.Insert("B:", Path.Combine(samples, "..", "not-a-cartridge"));
+Directory.CreateDirectory(Path.Combine(samples, "..", "not-a-cartridge"));
+monitor.Remove("B:");
+Pump(2500);
+monitor.Arrive("B:");
+var idle = sessions.WhenIdleAsync();
+while (!idle.IsCompleted)
+    Pump(50);
+Capture("07-error");
+
+viewModel.Dialog.Show("DIFFERENT CARTRIDGE INSERTED",
+    "The cartridge in A: is Starfield, not Cyberpunk 2077.\nInsert the Cyberpunk 2077 cartridge, or play the game on the inserted disk.",
+    new DialogButton("PLAY STARFIELD", true, () => { }), new DialogButton("INSERT CORRECT DISK", false, () => { }));
+Capture("08-dialog");
+
+return 0;
+
+internal sealed class SnapshotMonitor : IDeviceMonitor
+{
+    public event EventHandler<DeviceArrivalEventArgs>? DeviceArrived;
+    public event EventHandler<DeviceRemovalEventArgs>? DeviceRemoved;
+    public void Arrive(string drive) => DeviceArrived?.Invoke(this, new DeviceArrivalEventArgs(drive, DeviceEventSource.Test));
+    public void Remove(string drive) => DeviceRemoved?.Invoke(this, new DeviceRemovalEventArgs(drive, DeviceEventSource.Test));
+    public void Start() { }
+    public void Stop() { }
+    public void Dispose() { }
+}
+
+internal sealed class SnapshotInventory : IDriveInventory
+{
+    private readonly Dictionary<string, string> _media = new(StringComparer.OrdinalIgnoreCase);
+    public void Insert(string drive, string root) => _media[drive] = root;
+    public string Resolve(string drive) => _media.TryGetValue(drive, out var root) ? root : @"Q:\none";
+    public IReadOnlyList<string> GetDrives() => ["A:", "B:"];
+    public bool IsReady(string drive) => _media.ContainsKey(drive);
+    public bool IsRemovable(string drive) => true;
+}
+
+internal sealed class SnapshotLauncher : IGameLauncher
+{
+    public string OriginType => Platforms.Steam;
+    public GameAvailability CheckAvailability(GameOrigin origin) => GameAvailability.Installed;
+    public Task<LaunchResult> LaunchAsync(GameOrigin origin, CancellationToken cancellationToken) => Task.FromResult(LaunchResult.Ok());
+}
+
+internal sealed class SnapshotNotifier : INotifier
+{
+    public bool Show(string title, string message) => true;
+}
+
+internal sealed class SnapshotHost : IWindowHost
+{
+    public bool IsForeground => true;
+    public void BringToFront() { }
+}

@@ -1,0 +1,126 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GameCartridge.Launcher.ViewModels"
+             x:Class="GameCartridge.Launcher.Views.CartridgesView"
+             x:DataType="vm:CartridgesViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="Button.card">
+      <Setter Property="Background" Value="#0E131B" />
+      <Setter Property="BorderBrush" Value="#1D2531" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="16,18,16,16" />
+      <Setter Property="Width" Value="222" />
+      <Setter Property="Margin" Value="0,0,20,22" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="RenderTransform" Value="translateY(0px)" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.15" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Button.card:pointerover">
+      <Setter Property="RenderTransform" Value="translateY(-4px)" />
+    </Style>
+    <Style Selector="Button.card:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#131A25" />
+      <Setter Property="BorderBrush" Value="#334055" />
+    </Style>
+    <Style Selector="Button.card.active" x:DataType="vm:CartridgeCardViewModel">
+      <Setter Property="BorderBrush" Value="{Binding Cartridge.AccentBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="Button.card.active:pointerover /template/ ContentPresenter" x:DataType="vm:CartridgeCardViewModel">
+      <Setter Property="BorderBrush" Value="{Binding Cartridge.AccentBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,*" Margin="34,26,14,0">
+    <Grid ColumnDefinitions="*,Auto" Margin="0,0,20,0">
+      <StackPanel Spacing="6">
+        <TextBlock Text="CARTRIDGE COLLECTION" FontSize="22" FontWeight="Bold" LetterSpacing="3" Foreground="#E8ECF3" />
+        <TextBlock Text="Every cartridge read on this PC. Insert a cartridge to play it." FontSize="13"
+                   Foreground="{StaticResource TextMutedBrush}" />
+      </StackPanel>
+      <TextBlock Grid.Column="1" Classes="caption" Text="{Binding CountText}" VerticalAlignment="Bottom" />
+    </Grid>
+
+    <!-- Empty collection -->
+    <StackPanel Grid.Row="1" IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" Margin="0,0,0,60">
+      <Viewbox Width="96" Height="96" Opacity="0.45" HorizontalAlignment="Center">
+        <Canvas Width="100" Height="100">
+          <Path Data="{StaticResource FloppyBodyGeometry}" Stroke="#C9D3E3" StrokeThickness="1.6" StrokeDashArray="4,3" />
+          <Path Data="{StaticResource FloppyShutterGeometry}" Stroke="#C9D3E3" StrokeThickness="1.4" StrokeDashArray="4,3" />
+          <Path Data="{StaticResource FloppyLabelGeometry}" Stroke="#C9D3E3" StrokeThickness="1.4" StrokeDashArray="4,3" />
+        </Canvas>
+      </Viewbox>
+      <TextBlock Text="NO CARTRIDGES YET" HorizontalAlignment="Center" FontSize="18" FontWeight="Bold" LetterSpacing="2" Foreground="#C9D0DC" />
+      <TextBlock Text="Cartridges appear here after they are read for the first time." HorizontalAlignment="Center"
+                 FontSize="14" Foreground="{StaticResource TextMutedBrush}" />
+    </StackPanel>
+
+    <ScrollViewer Grid.Row="1" Margin="0,22,0,0" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !IsEmpty}">
+      <ItemsControl ItemsSource="{Binding Items}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel Orientation="Horizontal" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:CartridgeCardViewModel">
+            <Button Classes="card" Classes.active="{Binding IsActive}" Command="{Binding OpenCommand}"
+                    AutomationProperties.Name="{Binding Cartridge.Title}" ToolTip.Tip="{Binding Cartridge.Title}">
+              <StackPanel Spacing="0">
+                <!-- The floppy, drawn in the cartridge accent colour, with the label image as sticker -->
+                <Viewbox Width="188" Height="188" HorizontalAlignment="Center">
+                  <Canvas Width="100" Height="100">
+                    <Canvas.Effect>
+                      <DropShadowEffect BlurRadius="14" OffsetX="0" OffsetY="5" Color="#000000" Opacity="0.55" />
+                    </Canvas.Effect>
+                    <Path Data="{StaticResource FloppyBodyGeometry}" Fill="{Binding Cartridge.FloppyBodyBrush}"
+                          Stroke="{Binding Cartridge.FloppyEdgeBrush}" StrokeThickness="0.8" />
+                    <!-- write-protect window -->
+                    <Rectangle Canvas.Left="8" Canvas.Top="86" Width="6" Height="5" RadiusX="0.6" RadiusY="0.6" Fill="#55000000" />
+                    <Path Data="{StaticResource FloppyShutterGeometry}" Stroke="#7A8292" StrokeThickness="0.5">
+                      <Path.Fill>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                          <GradientStop Color="#F1F3F7" Offset="0" />
+                          <GradientStop Color="#B9BFCA" Offset="0.55" />
+                          <GradientStop Color="#9097A4" Offset="1" />
+                        </LinearGradientBrush>
+                      </Path.Fill>
+                    </Path>
+                    <Path Data="{StaticResource FloppySlotGeometry}" Fill="#2A2F38" />
+                    <Path Data="{StaticResource FloppyHoleGeometry}" Fill="#44000000" />
+                    <!-- sticker -->
+                    <Border Canvas.Left="18" Canvas.Top="47" Width="64" Height="49.5" CornerRadius="2.5" ClipToBounds="True"
+                            Background="#EDEFF3" BorderBrush="#33000000" BorderThickness="0.4">
+                      <Image Source="{Binding Cartridge.Label}" Stretch="UniformToFill" />
+                    </Border>
+                  </Canvas>
+                </Viewbox>
+
+                <TextBlock Text="{Binding Cartridge.TitleUpper}" Margin="2,16,0,0" FontSize="14" FontWeight="Bold" LetterSpacing="1.4"
+                           Foreground="#E8ECF3" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Cartridge.CartridgeId}" Margin="2,4,0,0" FontSize="12" LetterSpacing="1.2"
+                           Foreground="{StaticResource TextMutedBrush}" />
+                <TextBlock Text="{Binding Cartridge.PlatformsText}" Margin="2,8,0,0" FontSize="11" FontWeight="SemiBold" LetterSpacing="1.2"
+                           Foreground="{Binding Cartridge.AccentBrush}" TextTrimming="CharacterEllipsis" />
+                <Border IsVisible="{Binding IsActive}" Margin="0,12,0,0" HorizontalAlignment="Left" Padding="10,4" CornerRadius="4"
+                        Background="{Binding Cartridge.AccentSoftBrush}" BorderBrush="{Binding Cartridge.AccentBrush}" BorderThickness="1">
+                  <StackPanel Orientation="Horizontal" Spacing="7">
+                    <Ellipse Width="7" Height="7" Fill="{Binding Cartridge.AccentBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding DriveText}" FontSize="11" FontWeight="Bold" LetterSpacing="1.2" Foreground="#F1F4F9" />
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

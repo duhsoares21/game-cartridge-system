@@ -1,0 +1,152 @@
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using GameCartridge.Core.Config;
+using GameCartridge.Core.Logging;
+using GameCartridge.Launcher.ViewModels;
+using GameCartridge.Windows.Shell;
+
+namespace GameCartridge.Launcher.Views;
+
+public partial class MainWindow : Window, IWindowHost
+{
+    private readonly AppConfig? _config;
+    private readonly ILog? _log;
+    private bool _allowClose;
+
+    // Required by the XAML loader / designer.
+    public MainWindow()
+    {
+        InitializeComponent();
+    }
+
+    public MainWindow(MainWindowViewModel viewModel, AppConfig config, ILog log) : this()
+    {
+        DataContext = viewModel;
+        _config = config;
+        _log = log;
+
+        if (config.Ui.RememberWindowSize && config.Ui.Width is { } width && config.Ui.Height is { } height)
+        {
+            Width = width;
+            Height = height;
+        }
+
+        Topmost = config.Ui.AlwaysOnTop;
+        if (config.Ui.Fullscreen)
+            WindowState = WindowState.FullScreen;
+
+        viewModel.MinimizeRequested += (_, _) => WindowState = WindowState.Minimized;
+        TitleBar.PointerPressed += OnTitleBarPointerPressed;
+        AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
+    }
+
+    /// <summary>Raised when the window wants the whole application to exit.</summary>
+    public event EventHandler? ExitRequested;
+
+    private MainWindowViewModel? ViewModel => DataContext as MainWindowViewModel;
+
+    public bool IsForeground => IsVisible && WindowState != WindowState.Minimized && IsActive;
+
+    public void BringToFront()
+    {
+        if (!IsVisible)
+            Show();
+
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+
+        Activate();
+        if (TryGetPlatformHandle()?.Handle is { } handle)
+            WindowActivation.BringToFront(handle);
+    }
+
+    public void SaveWindowSize()
+    {
+        if (_config is null || !_config.Ui.RememberWindowSize || WindowState != WindowState.Normal)
+            return;
+
+        _config.Ui.Width = Math.Round(Bounds.Width);
+        _config.Ui.Height = Math.Round(Bounds.Height);
+    }
+
+    public void CloseForExit()
+    {
+        _allowClose = true;
+        Close();
+    }
+
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        base.OnClosing(e);
+        if (_allowClose)
+            return;
+
+        e.Cancel = true;
+        if (_config?.Startup.MinimizeToTray == true)
+        {
+            SaveWindowSize();
+            Hide();
+            _log?.Info("Window", "Window hidden to the notification area");
+        }
+        else
+        {
+            ExitRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private void OnTitleBarPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || e.Source is Button)
+            return;
+
+        if (e.ClickCount == 2)
+            ToggleMaximize();
+        else
+            BeginMoveDrag(e);
+    }
+
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        var viewModel = ViewModel;
+        if (viewModel is null)
+            return;
+
+        switch (e.Key)
+        {
+            case Key.Enter when e.Source is not Button:
+                e.Handled = viewModel.HandleEnter();
+                break;
+            case Key.Escape:
+                e.Handled = viewModel.HandleEscape() || ApplyEscapeAction();
+                break;
+        }
+    }
+
+    private bool ApplyEscapeAction()
+    {
+        switch (_config?.Ui.EscapeAction)
+        {
+            case "close":
+                ExitRequested?.Invoke(this, EventArgs.Empty);
+                break;
+            case "tray":
+                Hide();
+                break;
+            default:
+                WindowState = WindowState.Minimized;
+                break;
+        }
+
+        return true;
+    }
+
+    private void ToggleMaximize() =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void OnMinimizeClick(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void OnMaximizeClick(object? sender, RoutedEventArgs e) => ToggleMaximize();
+
+    private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
+}

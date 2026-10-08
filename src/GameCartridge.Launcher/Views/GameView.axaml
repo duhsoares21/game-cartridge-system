@@ -1,0 +1,419 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GameCartridge.Launcher.ViewModels"
+             xmlns:controls="using:GameCartridge.Launcher.Controls"
+             x:Class="GameCartridge.Launcher.Views.GameView"
+             x:DataType="vm:GameViewModel">
+
+  <UserControl.Resources>
+    <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="#10151D" />
+    <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="#151C27" />
+    <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed" Color="#151C27" />
+    <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#232C3A" />
+    <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="#2E394B" />
+    <SolidColorBrush x:Key="ExpanderContentBackground" Color="#0D1118" />
+    <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#232C3A" />
+  </UserControl.Resources>
+
+  <UserControl.Styles>
+    <!-- Reading dots: a highlight that walks across four dots -->
+    <Style Selector="Ellipse.dot">
+      <Setter Property="Width" Value="11" />
+      <Setter Property="Height" Value="11" />
+      <Setter Property="Fill" Value="#5B6175" />
+      <Setter Property="Opacity" Value="0.55" />
+    </Style>
+    <Style Selector="Ellipse.dot">
+      <Style.Animations>
+        <Animation Duration="0:0:1.6" IterationCount="INFINITE">
+          <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+          <KeyFrame Cue="25%"><Setter Property="Opacity" Value="0.35" /></KeyFrame>
+          <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0.35" /></KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+    <Style Selector="Ellipse.dot.d1"><Setter Property="Fill" Value="{StaticResource ReadingBlueBrush}" /></Style>
+
+    <Style Selector="ProgressBar.reading">
+      <Setter Property="Height" Value="12" />
+      <Setter Property="MinHeight" Value="12" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="#141A26" />
+      <Setter Property="BorderBrush" Value="#262F40" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+          <GradientStop Color="#5B6CF0" Offset="0" />
+          <GradientStop Color="#8F8BFF" Offset="1" />
+        </LinearGradientBrush>
+      </Setter>
+    </Style>
+    <Style Selector="ProgressBar.reading /template/ Border#PART_Indicator">
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+
+    <!-- Store and drive selector chips -->
+    <Style Selector="Button.chip">
+      <Setter Property="Background" Value="#10151D" />
+      <Setter Property="BorderBrush" Value="#2A3342" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="12,5" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="Button.chip.selected">
+      <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+      <Setter Property="BorderBrush" Value="#7C9CFF" />
+      <Setter Property="Background" Value="#18213A" />
+    </Style>
+    <Style Selector="Button.chip:disabled /template/ ContentPresenter">
+      <Setter Property="Background" Value="#0D1117" />
+      <Setter Property="Foreground" Value="#4B5363" />
+    </Style>
+
+    <!-- Big round Play button -->
+    <Style Selector="Button.play">
+      <Setter Property="Width" Value="100" />
+      <Setter Property="Height" Value="100" />
+      <Setter Property="CornerRadius" Value="50" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="#0E1522" />
+      <Setter Property="BorderThickness" Value="5" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Button.play:pointerover">
+      <Setter Property="RenderTransform" Value="scale(1.05)" />
+    </Style>
+    <Style Selector="Button.play:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#132036" />
+    </Style>
+    <Style Selector="Button.play:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.97)" />
+    </Style>
+
+    <Style Selector="StackPanel.playarea">
+      <Setter Property="Opacity" Value="0.55" />
+    </Style>
+    <Style Selector="StackPanel.playarea.ready">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+  </UserControl.Styles>
+
+  <Panel>
+
+    <!-- ===================== EMPTY ===================== -->
+    <Panel IsVisible="{Binding IsEmpty}">
+      <Border>
+        <Border.Background>
+          <RadialGradientBrush Center="50%,42%" GradientOrigin="50%,42%" RadiusX="55%" RadiusY="60%">
+            <GradientStop Color="#141B27" Offset="0" />
+            <GradientStop Color="#0B0E14" Offset="1" />
+          </RadialGradientBrush>
+        </Border.Background>
+      </Border>
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="0">
+        <Viewbox Width="210" Height="210" HorizontalAlignment="Center">
+          <Canvas Width="100" Height="100">
+            <Canvas.Effect>
+              <DropShadowEffect BlurRadius="18" OffsetX="0" OffsetY="0" Color="#AFC6F2" Opacity="0.85" />
+            </Canvas.Effect>
+            <Path Data="{StaticResource FloppyBodyGeometry}" Stroke="#DCE5F4" StrokeThickness="1.4" StrokeJoin="Round" />
+            <Path Data="{StaticResource FloppyShutterGeometry}" Stroke="#DCE5F4" StrokeThickness="1.4" StrokeJoin="Round" />
+            <Path Data="{StaticResource FloppySlotGeometry}" Stroke="#DCE5F4" StrokeThickness="1.2" />
+            <Path Data="{StaticResource FloppyLabelGeometry}" Stroke="#DCE5F4" StrokeThickness="1.4" StrokeJoin="Round" />
+            <Path Data="{StaticResource FloppyHoleGeometry}" Stroke="#DCE5F4" StrokeThickness="1.1" />
+          </Canvas>
+        </Viewbox>
+        <TextBlock Text="INSERT A GAME CARTRIDGE" Margin="0,46,0,0" HorizontalAlignment="Center"
+                   FontSize="38" FontWeight="Bold" LetterSpacing="2.4" Foreground="#D9DFEA" />
+        <TextBlock Text="Insert a floppy disk to load a game" Margin="0,18,0,0" HorizontalAlignment="Center"
+                   FontSize="19" Foreground="{StaticResource TextSecondaryBrush}" />
+        <Rectangle Width="128" Height="1" Fill="#4A5568" Margin="0,22,0,0" HorizontalAlignment="Center" />
+        <Button Classes="outline" Margin="0,30,0,0" HorizontalAlignment="Center" Command="{Binding ReadCartridgeCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Path Data="{StaticResource RefreshIcon}" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.6"
+                  Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" />
+            <TextBlock Text="READ CARTRIDGE" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Panel>
+
+    <!-- ===================== READING ===================== -->
+    <Panel IsVisible="{Binding IsReading}">
+      <Border>
+        <Border.Background>
+          <RadialGradientBrush Center="50%,35%" GradientOrigin="50%,35%" RadiusX="50%" RadiusY="55%">
+            <GradientStop Color="#151A33" Offset="0" />
+            <GradientStop Color="#0B0E14" Offset="1" />
+          </RadialGradientBrush>
+        </Border.Background>
+      </Border>
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Viewbox Width="196" Height="196" HorizontalAlignment="Center">
+          <Canvas Width="100" Height="100">
+            <Canvas.Effect>
+              <DropShadowEffect BlurRadius="26" OffsetX="0" OffsetY="0" Color="#7C83FF" Opacity="0.9" />
+            </Canvas.Effect>
+            <Path Data="{StaticResource FloppyBodyGeometry}" Fill="#1E2250" Stroke="#9AA0FF" StrokeThickness="1.8" StrokeJoin="Round" />
+            <Path Data="{StaticResource FloppyShutterGeometry}" Fill="#5A62D8" Stroke="#9AA0FF" StrokeThickness="1.6" StrokeJoin="Round" />
+            <Path Data="{StaticResource FloppySlotGeometry}" Fill="#1E2250" />
+            <Path Data="{StaticResource FloppyLabelGeometry}" Fill="#262B66" Stroke="#9AA0FF" StrokeThickness="1.6" StrokeJoin="Round" />
+            <Path Data="{StaticResource FloppyHoleGeometry}" Fill="#9AA0FF" />
+          </Canvas>
+        </Viewbox>
+        <TextBlock Text="READING CARTRIDGE..." Margin="0,40,0,0" HorizontalAlignment="Center"
+                   FontSize="40" FontWeight="Bold" LetterSpacing="3" Foreground="#E6E9F2" />
+        <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" Margin="0,22,0,0">
+          <Ellipse Classes="dot d1" />
+          <Ellipse Classes="dot" />
+          <Ellipse Classes="dot" />
+          <Ellipse Classes="dot" />
+        </StackPanel>
+        <ProgressBar Classes="reading" Width="540" Margin="0,28,0,0" Minimum="0" Maximum="100"
+                     Value="{Binding ReadingProgress}">
+          <ProgressBar.Transitions>
+            <Transitions>
+              <DoubleTransition Property="Value" Duration="0:0:0.25" />
+            </Transitions>
+          </ProgressBar.Transitions>
+        </ProgressBar>
+        <TextBlock Text="{Binding ReadingStep}" Margin="0,16,0,0" HorizontalAlignment="Center" FontSize="16" Foreground="#A9AEFF" />
+        <Border Margin="0,24,0,0" Width="540" Padding="22,16" CornerRadius="8" Background="#10141E" BorderBrush="#252D3D" BorderThickness="1">
+          <Grid ColumnDefinitions="Auto,*">
+            <Path Data="{StaticResource ShieldIcon}" Stroke="#B9C1D4" StrokeThickness="1.5" Width="30" Height="34" Stretch="Uniform" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Margin="20,0,0,0" Spacing="4" VerticalAlignment="Center">
+              <TextBlock Text="Please wait while the cartridge is being verified." FontSize="15" Foreground="{StaticResource TextPrimaryBrush}" />
+              <TextBlock Text="Do not remove the cartridge." FontSize="14" Foreground="{StaticResource TextMutedBrush}" />
+            </StackPanel>
+          </Grid>
+        </Border>
+      </StackPanel>
+    </Panel>
+
+    <!-- ===================== ERROR ===================== -->
+    <Panel IsVisible="{Binding IsError}">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="640">
+        <Viewbox Width="150" Height="150" HorizontalAlignment="Center">
+          <Canvas Width="100" Height="100">
+            <Canvas.Effect>
+              <DropShadowEffect BlurRadius="18" OffsetX="0" OffsetY="0" Color="#F87171" Opacity="0.55" />
+            </Canvas.Effect>
+            <Path Data="{StaticResource FloppyBodyGeometry}" Stroke="#F3A4A4" StrokeThickness="1.6" StrokeJoin="Round" />
+            <Path Data="{StaticResource FloppyShutterGeometry}" Stroke="#F3A4A4" StrokeThickness="1.4" />
+            <Path Data="{StaticResource FloppyLabelGeometry}" Stroke="#F3A4A4" StrokeThickness="1.4" />
+            <Path Data="M 40,62 L 60,82 M 60,62 L 40,82" Stroke="#F87171" StrokeThickness="3" StrokeLineCap="Round" />
+          </Canvas>
+        </Viewbox>
+        <TextBlock Text="{Binding ErrorTitle}" Margin="0,34,0,0" HorizontalAlignment="Center"
+                   FontSize="34" FontWeight="Bold" LetterSpacing="2.4" Foreground="#F1F3F7" />
+        <TextBlock Text="{Binding ErrorMessage}" Margin="0,14,0,0" HorizontalAlignment="Center" TextAlignment="Center"
+                   TextWrapping="Wrap" FontSize="17" Foreground="{StaticResource TextSecondaryBrush}" />
+        <Expander Header="TECHNICAL DETAILS" Margin="0,26,0,0" Width="560" IsVisible="{Binding HasErrorDetail}">
+          <SelectableTextBlock Text="{Binding ErrorDetail}" FontFamily="Cascadia Mono,Consolas,monospace" FontSize="12"
+                               TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}" />
+        </Expander>
+        <Button Classes="outline" Margin="0,24,0,0" HorizontalAlignment="Center" Command="{Binding ReadCartridgeCommand}">
+          <TextBlock Text="READ AGAIN" />
+        </Button>
+      </StackPanel>
+    </Panel>
+
+    <!-- ===================== REMOVED ===================== -->
+    <Panel IsVisible="{Binding IsRemoved}">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Viewbox Width="150" Height="150" HorizontalAlignment="Center" Opacity="0.55">
+          <Canvas Width="100" Height="100">
+            <Path Data="{StaticResource FloppyBodyGeometry}" Stroke="#C9D3E3" StrokeThickness="1.4" StrokeDashArray="4,3" />
+            <Path Data="{StaticResource FloppyShutterGeometry}" Stroke="#C9D3E3" StrokeThickness="1.2" StrokeDashArray="4,3" />
+            <Path Data="{StaticResource FloppyLabelGeometry}" Stroke="#C9D3E3" StrokeThickness="1.2" StrokeDashArray="4,3" />
+          </Canvas>
+        </Viewbox>
+        <TextBlock Text="{Binding RemovedText}" Margin="0,34,0,0" HorizontalAlignment="Center"
+                   FontSize="36" FontWeight="Bold" LetterSpacing="2.4" Foreground="#E3E8F0" />
+      </StackPanel>
+    </Panel>
+
+    <!-- ===================== LOADED ===================== -->
+    <ScrollViewer x:Name="LoadedScroll" IsVisible="{Binding IsLoaded}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <Grid x:Name="LoadedRoot" RowDefinitions="Auto,Auto,Auto,*" Margin="16,16,16,12" DataContext="{Binding Cartridge}"
+            x:DataType="vm:CartridgeViewModel">
+
+        <!-- Banner -->
+        <controls:AspectRatioDecorator x:Name="BannerHost" Ratio="3.7">
+          <Border CornerRadius="6" ClipToBounds="True" BorderBrush="#1D2531" BorderThickness="1" Background="#0F141C">
+            <Panel>
+              <Image Source="{Binding Banner}" Stretch="UniformToFill" />
+              <Border>
+                <Border.Background>
+                  <LinearGradientBrush StartPoint="0%,60%" EndPoint="0%,100%">
+                    <GradientStop Color="#000B0E14" Offset="0" />
+                    <GradientStop Color="#990B0E14" Offset="1" />
+                  </LinearGradientBrush>
+                </Border.Background>
+              </Border>
+            </Panel>
+          </Border>
+        </controls:AspectRatioDecorator>
+
+        <!-- Status strip -->
+        <Grid Grid.Row="1" x:Name="StatusStrip" ColumnDefinitions="*,Auto,*" Height="34" Margin="4,2,4,2">
+          <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center"
+                      DataContext="{Binding $parent[UserControl].((vm:GameViewModel)DataContext)}" x:DataType="vm:GameViewModel">
+            <Ellipse Width="9" Height="9" Fill="{Binding Cartridge.AccentBrush}" IsVisible="{Binding IsInserted}" />
+            <Ellipse Width="9" Height="9" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.4" IsVisible="{Binding !IsInserted}" />
+            <TextBlock Text="{Binding StatusText}" FontSize="12" FontWeight="SemiBold" LetterSpacing="1.6" VerticalAlignment="Center"
+                       Foreground="{Binding Cartridge.AccentBrush}" IsVisible="{Binding IsInserted}" />
+            <TextBlock Text="{Binding StatusText}" FontSize="12" FontWeight="SemiBold" LetterSpacing="1.6" VerticalAlignment="Center"
+                       Foreground="{StaticResource TextMutedBrush}" IsVisible="{Binding !IsInserted}" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center"
+                      DataContext="{Binding $parent[UserControl].((vm:GameViewModel)DataContext)}" x:DataType="vm:GameViewModel">
+            <Rectangle Width="110" Height="1" Fill="#273041" VerticalAlignment="Center" />
+            <Ellipse Width="3" Height="3" Fill="#6C7586" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding CenterText}" FontSize="12" FontWeight="SemiBold" LetterSpacing="2" Foreground="#C9D0DC" VerticalAlignment="Center" />
+            <Ellipse Width="3" Height="3" Fill="#6C7586" VerticalAlignment="Center" />
+            <Rectangle Width="110" Height="1" Fill="#273041" VerticalAlignment="Center" />
+          </StackPanel>
+          <ItemsControl Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center"
+                        DataContext="{Binding $parent[UserControl].((vm:GameViewModel)DataContext)}" x:DataType="vm:GameViewModel"
+                        ItemsSource="{Binding Drives}" IsVisible="{Binding ShowDriveSelector}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="6" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DriveChipViewModel">
+                <Button Classes="chip" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}"
+                        ToolTip.Tip="Show the cartridge in this drive">
+                  <TextBlock>
+                    <Run Text="{Binding Drive}" FontWeight="Bold" /><Run Text="  " /><Run Text="{Binding Title}" />
+                  </TextBlock>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Grid>
+
+        <!-- Info panel -->
+        <Border Grid.Row="2" x:Name="InfoPanel" Padding="26,16" CornerRadius="6"
+                Background="#0E131B" BorderBrush="#1D2531" BorderThickness="1">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="0">
+              <TextBlock Text="{Binding TitleUpper}" FontSize="40" FontWeight="Bold" LetterSpacing="6"
+                         Foreground="#EEF1F6" TextTrimming="CharacterEllipsis" />
+              <StackPanel Orientation="Horizontal" Spacing="14" Margin="0,4,0,0">
+                <TextBlock Text="{Binding PlatformsText}" FontSize="17" FontWeight="SemiBold" LetterSpacing="1.4"
+                           Foreground="{Binding AccentBrush}" VerticalAlignment="Center" />
+                <Rectangle Width="200" Height="1" Fill="#273041" VerticalAlignment="Center" />
+              </StackPanel>
+              <Grid ColumnDefinitions="Auto,*" Margin="0,12,0,0">
+                <Path Data="{StaticResource DocumentIcon}" Stroke="{Binding AccentBrush}" StrokeThickness="1.4"
+                      Width="22" Height="26" Stretch="Uniform" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="2">
+                  <TextBlock Classes="caption" Text="CARTRIDGE ID" />
+                  <TextBlock Text="{Binding CartridgeId}" FontSize="18" FontWeight="SemiBold" LetterSpacing="2.4" Foreground="#E8ECF3" />
+                </StackPanel>
+              </Grid>
+              <Rectangle Height="1" Fill="#1F2734" Margin="0,12,0,10" HorizontalAlignment="Stretch" MaxWidth="520" />
+              <TextBlock Text="{Binding Description}" IsVisible="{Binding HasDescription}" FontSize="14" LineHeight="22"
+                         Foreground="#AEB6C4" TextWrapping="Wrap" MaxLines="2" TextTrimming="WordEllipsis" MaxWidth="620"
+                         HorizontalAlignment="Left" />
+            </StackPanel>
+
+            <Border Grid.Column="1" BorderBrush="#232C3A" BorderThickness="1,0,0,0" Padding="30,2,6,2" Margin="24,0,0,0" MinWidth="280">
+              <StackPanel Spacing="12" VerticalAlignment="Center">
+                <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasGenre}">
+                  <Path Data="{StaticResource GenreIcon}" Stroke="#C3CAD6" StrokeThickness="1.4" Width="28" Height="28" Stretch="Uniform" />
+                  <StackPanel Grid.Column="1" Margin="18,0,0,0" Spacing="3">
+                    <TextBlock Classes="caption" Text="GENRE" Foreground="#C3CAD6" />
+                    <TextBlock Text="{Binding Genre}" FontSize="13" FontWeight="SemiBold" LetterSpacing="1.2" Foreground="{Binding AccentBrush}" />
+                  </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasRelease}">
+                  <Path Data="{StaticResource CalendarIcon}" Stroke="#C3CAD6" StrokeThickness="1.4" Width="28" Height="28" Stretch="Uniform" />
+                  <StackPanel Grid.Column="1" Margin="18,0,0,0" Spacing="3">
+                    <TextBlock Classes="caption" Text="RELEASE" Foreground="#C3CAD6" />
+                    <TextBlock Text="{Binding Release}" FontSize="13" FontWeight="SemiBold" LetterSpacing="1.2" Foreground="{Binding AccentBrush}" />
+                  </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasPublisher}">
+                  <Path Data="{StaticResource PublisherIcon}" Stroke="#C3CAD6" StrokeThickness="1.4" Width="28" Height="28" Stretch="Uniform" />
+                  <StackPanel Grid.Column="1" Margin="18,0,0,0" Spacing="3">
+                    <TextBlock Classes="caption" Text="PUBLISHER" Foreground="#C3CAD6" />
+                    <TextBlock Text="{Binding Publisher}" FontSize="13" FontWeight="SemiBold" LetterSpacing="1.2" Foreground="{Binding AccentBrush}" />
+                  </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasDeveloper}">
+                  <Path Data="{StaticResource DeveloperIcon}" Stroke="#C3CAD6" StrokeThickness="1.4" Width="28" Height="28" Stretch="Uniform" />
+                  <StackPanel Grid.Column="1" Margin="18,0,0,0" Spacing="3">
+                    <TextBlock Classes="caption" Text="DEVELOPER" Foreground="#C3CAD6" />
+                    <TextBlock Text="{Binding Developer}" FontSize="13" FontWeight="SemiBold" LetterSpacing="1.2" Foreground="{Binding AccentBrush}" />
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+
+        <!-- Play panel -->
+        <Border Grid.Row="3" x:Name="PlayPanel" Margin="0,56,0,0" MinHeight="96" CornerRadius="6"
+                Background="#0C1118" BorderBrush="#1B2330" BorderThickness="1"
+                DataContext="{Binding $parent[UserControl].((vm:GameViewModel)DataContext)}" x:DataType="vm:GameViewModel">
+          <Grid ColumnDefinitions="*,Auto,*">
+            <!-- Store selector -->
+            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="26,12,0,4" Spacing="8" IsVisible="{Binding ShowStoreSelector}">
+              <TextBlock Classes="caption" Text="LAUNCH FROM" />
+              <ItemsControl ItemsSource="{Binding Origins}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:OriginOptionViewModel">
+                    <Button Classes="chip" Classes.selected="{Binding IsSelected}" Margin="0,0,8,8"
+                            Command="{Binding SelectCommand}" IsEnabled="{Binding IsLaunchable}"
+                            ToolTip.Tip="{Binding StatusText}" Content="{Binding DisplayNameUpper}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <!-- Decorative rails -->
+            <Rectangle Grid.Column="0" Height="1" Fill="#1E2735" VerticalAlignment="Center" Margin="160,0,24,0" IsVisible="{Binding !ShowStoreSelector}" />
+            <Rectangle Grid.Column="2" Height="1" Fill="#1E2735" VerticalAlignment="Center" Margin="24,0,160,0" />
+
+            <StackPanel Grid.Column="1" Classes="playarea" Classes.ready="{Binding IsPlayReady}"
+                        HorizontalAlignment="Center" VerticalAlignment="Top" Spacing="4" Margin="0,-56,0,10">
+              <Panel Width="136" Height="136" HorizontalAlignment="Center">
+                <Ellipse Width="122" Height="122" Fill="{Binding Cartridge.AccentBrush}" Opacity="0.42">
+                  <Ellipse.Effect>
+                    <BlurEffect Radius="26" />
+                  </Ellipse.Effect>
+                </Ellipse>
+                <Button Classes="play" Command="{Binding PlayCommand}" BorderBrush="#E9EEF7" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        ToolTip.Tip="Play (Enter)" AutomationProperties.Name="Play">
+                  <Path Data="{StaticResource PlayIcon}" Fill="#F1F4F9" Width="40" Height="44" Stretch="Uniform" Margin="8,0,0,0" />
+                </Button>
+              </Panel>
+              <TextBlock Text="PLAY" HorizontalAlignment="Center" FontSize="20" FontWeight="SemiBold" LetterSpacing="7"
+                         Foreground="{Binding Cartridge.AccentBrush}" Margin="6,2,0,0" />
+              <TextBlock Text="{Binding PlayHint}" HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" LetterSpacing="1.6"
+                         Foreground="#AEB6C4" />
+            </StackPanel>
+          </Grid>
+        </Border>
+      </Grid>
+    </ScrollViewer>
+  </Panel>
+</UserControl>

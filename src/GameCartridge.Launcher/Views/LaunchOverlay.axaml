@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GameCartridge.Launcher.ViewModels"
+             x:Class="GameCartridge.Launcher.Views.LaunchOverlay"
+             x:DataType="vm:LaunchViewModel"
+             Background="#05070B">
+
+  <UserControl.Styles>
+    <Style Selector="ProgressBar.launch">
+      <Setter Property="Height" Value="5" />
+      <Setter Property="MinHeight" Value="5" />
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="Background" Value="#33FFFFFF" />
+    </Style>
+    <Style Selector="ProgressBar.launch /template/ Border#PART_Indicator">
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
+    <Style Selector="Ellipse.running">
+      <Style.Animations>
+        <Animation Duration="0:0:1.4" IterationCount="INFINITE">
+          <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+          <KeyFrame Cue="50%"><Setter Property="Opacity" Value="0.25" /></KeyFrame>
+          <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+  </UserControl.Styles>
+
+  <Panel x:Name="Root">
+    <!-- Background: the cartridge's own, or the launcher default -->
+    <Image Source="/Assets/default-background.jpg" Stretch="UniformToFill"
+           IsVisible="{Binding Cartridge.Background, Converter={x:Static ObjectConverters.IsNull}}" />
+    <Image Source="{Binding Cartridge.Background}" Stretch="UniformToFill" />
+    <Border>
+      <Border.Background>
+        <RadialGradientBrush Center="50%,50%" GradientOrigin="50%,50%" RadiusX="75%" RadiusY="75%">
+          <GradientStop Color="#33000000" Offset="0" />
+          <GradientStop Color="#CC000000" Offset="1" />
+        </RadialGradientBrush>
+      </Border.Background>
+    </Border>
+
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="0" Margin="40">
+      <Image Source="{Binding Cartridge.Logo}" MaxWidth="680" MaxHeight="250" Stretch="Uniform" HorizontalAlignment="Center">
+        <Image.Effect>
+          <DropShadowEffect BlurRadius="24" OffsetX="0" OffsetY="0" Color="#000000" Opacity="0.7" />
+        </Image.Effect>
+      </Image>
+      <TextBlock Text="{Binding Cartridge.TitleUpper}" HorizontalAlignment="Center" FontSize="48" FontWeight="Bold" LetterSpacing="6"
+                 Foreground="#F3F5F9" IsVisible="{Binding Cartridge.Logo, Converter={x:Static ObjectConverters.IsNull}}" />
+
+      <TextBlock Text="{Binding StatusText}" Margin="0,40,0,0" HorizontalAlignment="Center" FontSize="22" FontWeight="SemiBold"
+                 Foreground="#F3F5F9" />
+      <ProgressBar x:Name="Progress" Classes="launch" Width="360" Margin="0,16,0,0" Minimum="0" Maximum="100"
+                   Foreground="{Binding Cartridge.AccentBrush}" IsVisible="{Binding IsStarting}" />
+      <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" Margin="0,18,0,0" IsVisible="{Binding IsRunning}">
+        <Ellipse Classes="running" Width="10" Height="10" Fill="{Binding Cartridge.AccentBrush}" VerticalAlignment="Center" />
+        <TextBlock Text="GAME RUNNING" FontSize="13" FontWeight="Bold" LetterSpacing="2" Foreground="{Binding Cartridge.AccentBrush}" VerticalAlignment="Center" />
+      </StackPanel>
+      <TextBlock Text="{Binding SubText}" Margin="0,14,0,0" HorizontalAlignment="Center" FontSize="14" Foreground="#B9C0CC" />
+    </StackPanel>
+
+    <!-- Minimize (the launch screen has no bars) -->
+    <Button Classes="chrome" HorizontalAlignment="Right" VerticalAlignment="Top" Command="{Binding MinimizeCommand}"
+            ToolTip.Tip="Minimize" AutomationProperties.Name="Minimize" Opacity="0.7">
+      <Path Data="{StaticResource MinimizeIcon}" />
+    </Button>
+
+    <Button Classes="outline" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,26" MinWidth="110"
+            HorizontalContentAlignment="Center" Command="{Binding CancelCommand}" IsEnabled="{Binding CanCancel}"
+            ToolTip.Tip="Cancel (Esc)" Background="#AA0B0E14">
+      <TextBlock Text="Cancel" LetterSpacing="0.4" FontSize="14" />
+    </Button>
+  </Panel>
+</UserControl>

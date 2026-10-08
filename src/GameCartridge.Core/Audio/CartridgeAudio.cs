@@ -54,8 +54,8 @@ public sealed class CartridgeAudioController(ISoundPlayer player, Func<AudioConf
             return;
 
         var audio = cartridge.Cartridge.Audio;
-        if (_playingCartridgeId == cartridge.CartridgeId && _playingMode == AudioMode.Bgm && audio.Mode == AudioMode.Bgm)
-            return; // Already looping this cartridge's music.
+        if (_playingCartridgeId == cartridge.CartridgeId && _playingMode == audio.Mode && (audio.Mode == AudioMode.Bgm || !newInsertion))
+            return; // Already looping this cartridge's music, or its insertion sound is still playing out.
 
         if (audio.Mode == AudioMode.Sfx && !newInsertion)
         {
