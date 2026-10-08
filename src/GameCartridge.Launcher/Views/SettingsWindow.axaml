@@ -31,6 +31,7 @@
     <TextBlock Text="Drives watched for cartridges. Add the letter used by your USB or virtual floppy drive." FontSize="12"
                Foreground="{StaticResource TextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
     <TextBlock Text="{Binding DrivesError}" IsVisible="{Binding HasDrivesError}" FontSize="12" Foreground="{StaticResource ErrorBrush}" Margin="0,4,0,0" />
+    <CheckBox Content="Don't let Windows open Explorer (AutoPlay) for these drives" IsChecked="{Binding SuppressAutoPlay}" Margin="0,8,0,0" />
 
     <TextBlock Classes="label" Text="CARTRIDGE SOUND" />
     <Grid ColumnDefinitions="Auto,16,*,48">

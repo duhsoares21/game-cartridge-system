@@ -30,6 +30,7 @@ public sealed class SettingsViewModel : ObservableObject
         _config = config;
         _saved = saved;
         _drives = string.Join(", ", config.Drives);
+        SuppressAutoPlay = config.SuppressAutoPlay;
         AudioEnabled = config.Audio.Enabled;
         Volume = config.Audio.Volume;
         LaunchAtLogin = config.Startup.LaunchAtLogin;
@@ -63,6 +64,8 @@ public sealed class SettingsViewModel : ObservableObject
 
     public bool HasDrivesError => DrivesError is not null;
 
+    public bool SuppressAutoPlay { get; set; }
+
     public bool AudioEnabled { get; set; }
 
     public double Volume { get; set; }
@@ -95,6 +98,7 @@ public sealed class SettingsViewModel : ObservableObject
 
         DrivesError = null;
         _config.Drives = drives.OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        _config.SuppressAutoPlay = SuppressAutoPlay;
         _config.Audio.Enabled = AudioEnabled;
         _config.Audio.Volume = Volume;
         _config.Startup.LaunchAtLogin = LaunchAtLogin;

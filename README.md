@@ -57,7 +57,7 @@ Launcher options: `--verbose` (trace logging), `--tray` (start hidden; used by "
 Publish self-contained single-file executables:
 
 ```bash
-dotnet publish src/GameCartridge.Launcher -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/1.1.1
+dotnet publish src/GameCartridge.Launcher -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/1.1.2
 ```
 
 ## Local data
@@ -66,7 +66,7 @@ dotnet publish src/GameCartridge.Launcher -c Release -r win-x64 --self-contained
 
 | Path | Content |
 |---|---|
-| `config.json` | Drives to watch (default `A:`, `B:`), tray/startup, window, Esc action, audio, launch countdown. Editable in **Settings**. Malformed files are backed up and reset. |
+| `config.json` | Drives to watch (default `A:`, `B:`), AutoPlay suppression for those drives (`suppressAutoPlay`, default on), tray/startup, window, Esc action, audio, launch countdown. Editable in **Settings**. Malformed files are backed up and reset. |
 | `cache\cartridges\` | Copy of every cartridge read (powers the Cartridges tab). |
 | `database\cartridges.json` | First/last seen, play counts, last played. Optional — safe to delete. |
 | `database\direct-games.json` | Trusted mapping of `direct` ids to executables on this PC. |

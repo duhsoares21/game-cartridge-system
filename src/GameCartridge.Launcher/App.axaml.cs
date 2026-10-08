@@ -30,6 +30,7 @@ public partial class App : Application
     private ConfigurationService? _config;
     private CartridgeSessionManager? _sessions;
     private ISoundPlayer? _sound;
+    private AutoPlayBlocker? _autoPlay;
     private MainWindowViewModel? _viewModel;
     private MainWindow? _window;
     private bool _shuttingDown;
@@ -118,6 +119,13 @@ public partial class App : Application
             () => TimeSpan.FromSeconds(config.Launch.CountdownSeconds),
             () => TimeSpan.FromSeconds(config.Launch.StartTimeoutSeconds));
 
+        if (preview is null)
+        {
+            // Checked on every insertion, so the Settings switch applies immediately.
+            _autoPlay = new AutoPlayBlocker(drive => config.SuppressAutoPlay && config.Drives.Contains(drive, StringComparer.OrdinalIgnoreCase), log);
+            _autoPlay.Register();
+        }
+
         _sound = new WindowsSoundPlayer(log);
         var audio = new CartridgeAudioController(_sound, () => config.Audio, log);
         var notifier = new WindowsNotifier(new ToastNotifier(log, "Game Cartridge System", ExtractIcon(paths, log)));
@@ -160,6 +168,7 @@ public partial class App : Application
 
         _shuttingDown = true;
         _log?.Info(Category, "Launcher shutting down");
+        _autoPlay?.Dispose();
         _sessions?.Dispose();
         _sound?.Dispose();
         _viewModel?.Dispose();

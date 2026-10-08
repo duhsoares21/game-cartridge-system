@@ -7,6 +7,9 @@ public sealed class AppConfig
 {
     public List<string> Drives { get; set; } = ["A:", "B:"];
 
+    /// <summary>Stop Windows AutoPlay (Explorer windows) for the cartridge drives while the launcher runs.</summary>
+    public bool SuppressAutoPlay { get; set; } = true;
+
     public StartupConfig Startup { get; set; } = new();
 
     public UiConfig Ui { get; set; } = new();

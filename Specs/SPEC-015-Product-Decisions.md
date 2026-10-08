@@ -88,3 +88,11 @@ detection uses a bounded series of checks (1, 2, 4, 8… s up to the start timeo
   stored only in `database\direct-games.json`.
 - **Collection**: search, sort (recent / name / most played), play statistics, floppy grid or shelf of
   spines. **Settings** live in the tray menu so the top bar keeps only Game and Cartridges.
+
+## 9. AutoPlay Suppression
+
+While the launcher runs it registers an `IQueryCancelAutoPlay` object in the Running Object Table and
+cancels Windows AutoPlay (e.g. Explorer opening the disk) for the configured cartridge drives only.
+Other drives keep their normal behaviour and no Windows setting is changed. Controlled by
+`suppressAutoPlay` in `config.json` (Settings → "Don't let Windows open Explorer"), default on.
+Explorer windows opened by a disk-emulation tool itself (not by AutoPlay) cannot be suppressed.
