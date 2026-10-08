@@ -189,6 +189,34 @@ public sealed class MainWindowViewModelTests
         Assert.AreEqual(0, h.Host.BroughtToFront);
     });
 
+    [TestMethod]
+    public void GameOnTwoStores_OffersAStoreSelector_AndLaunchesTheChosenOne() => Run(async () =>
+    {
+        using var h = new Harness(countdownSeconds: 0);
+        await h.InsertAsync("A:", h.CreateCartridge("CP2077-001", "Cyberpunk 2077", "1091500", epicId: "Ginger"));
+
+        Assert.IsTrue(h.ViewModel.Game.ShowStoreSelector);
+        Assert.AreEqual(Platforms.Steam, h.ViewModel.Game.SelectedOrigin!.Origin.Type);
+
+        h.ViewModel.Game.Origins.Single(o => o.Origin.Type == Platforms.Epic).SelectCommand.Execute(null);
+        h.ViewModel.Game.PlayCommand.Execute(null);
+        await h.SettleAsync();
+
+        Assert.AreEqual(1, h.Epic.Launches);
+        Assert.AreEqual(0, h.Launcher.Launches);
+    });
+
+    [TestMethod]
+    public void GameInstalledOnOneOfTwoStores_HidesSelector_AndUsesTheInstalledStore() => Run(async () =>
+    {
+        using var h = new Harness(countdownSeconds: 0);
+        h.Launcher.Availability = GameAvailability.NotInstalled;
+        await h.InsertAsync("A:", h.CreateCartridge("CP2077-001", "Cyberpunk 2077", "1091500", epicId: "Ginger"));
+
+        Assert.IsFalse(h.ViewModel.Game.ShowStoreSelector);
+        Assert.AreEqual(Platforms.Epic, h.ViewModel.Game.SelectedOrigin!.Origin.Type);
+    });
+
     // ---- harness -------------------------------------------------------------------------------
 
     private sealed class Harness : IDisposable
@@ -197,6 +225,7 @@ public sealed class MainWindowViewModelTests
         public readonly TestMonitor Monitor = new();
         public readonly TestInventory Inventory = new();
         public readonly TestLauncher Launcher = new();
+        public readonly TestLauncher Epic = new(Platforms.Epic);
         public readonly TestNotifier Notifier = new();
         public readonly TestHost Host = new();
         public readonly CartridgeSessionManager Sessions;
@@ -211,7 +240,7 @@ public sealed class MainWindowViewModelTests
             var dispatcher = new AvaloniaUiDispatcher();
             Sessions = new CartridgeSessionManager(Monitor, Inventory, new CartridgeReader(PhysicalFileSystem.Instance, log, delay: (_, _) => Task.CompletedTask),
                 library, PhysicalFileSystem.Instance, dispatcher, () => config.Drives, log, delay: (_, _) => Task.CompletedTask, resolveRoot: Inventory.Resolve);
-            var launchers = new GameLauncherRegistry([Launcher]);
+            var launchers = new GameLauncherRegistry([Launcher, Epic]);
             Launch = new LaunchSession(launchers, library, dispatcher, log, () => TimeSpan.FromSeconds(countdownSeconds), () => TimeSpan.FromSeconds(30));
             var services = new AppServices(config, log, library, Sessions, launchers, Launch,
                 new CartridgeAudioController(new NullSoundPlayer(), () => config.Audio, log), Notifier, "1.0.0");
@@ -221,7 +250,7 @@ public sealed class MainWindowViewModelTests
             ViewModel.Start();
         }
 
-        public string CreateCartridge(string id, string name, string steamId)
+        public string CreateCartridge(string id, string name, string steamId, string? epicId = null)
         {
             var folder = Path.Combine(Root, id);
             var gcart = Path.Combine(folder, "GCART");
@@ -231,7 +260,9 @@ public sealed class MainWindowViewModelTests
                 ["formatVersion"] = 1,
                 ["cartridgeId"] = id,
                 ["game"] = new JsonObject { ["name"] = name },
-                ["origin"] = new JsonObject { ["platforms"] = new JsonArray("steam"), ["ids"] = new JsonArray(steamId) },
+                ["origin"] = epicId is null
+                    ? new JsonObject { ["platforms"] = new JsonArray("steam"), ["ids"] = new JsonArray(steamId) }
+                    : new JsonObject { ["platforms"] = new JsonArray("steam", "epic"), ["ids"] = new JsonArray(steamId, epicId) },
                 ["artwork"] = new JsonObject { ["banner"] = "banner.jpg", ["label"] = "label.jpg", ["logo"] = "logo.png" }
             };
             File.WriteAllText(Path.Combine(gcart, "cartridge.json"), json.ToJsonString());
@@ -296,11 +327,11 @@ public sealed class MainWindowViewModelTests
         public bool IsRemovable(string drive) => true;
     }
 
-    private sealed class TestLauncher : IGameLauncher, IGameRunTracker
+    private sealed class TestLauncher(string originType = Platforms.Steam) : IGameLauncher, IGameRunTracker
     {
         public int Launches;
         public GameAvailability Availability { get; set; } = GameAvailability.Installed;
-        public string OriginType => Platforms.Steam;
+        public string OriginType => originType;
         public GameAvailability CheckAvailability(GameOrigin origin) => Availability;
 
         public Task<LaunchResult> LaunchAsync(GameOrigin origin, CancellationToken cancellationToken)
