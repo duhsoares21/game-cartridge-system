@@ -443,6 +443,38 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
         PresentCached(cartridge);
     }
 
+    private void RequestRemove(CachedCartridge cartridge)
+    {
+        var title = cartridge.Cartridge.Game.Name;
+        if (FindLoadedSlot(cartridge.CartridgeId) is { } slot)
+        {
+            Dialog.Show("CARTRIDGE IN DRIVE",
+                $"{title} ({cartridge.CartridgeId}) is in drive {slot.Drive}. Remove the disk first, then remove it from the collection.");
+            return;
+        }
+
+        Dialog.Show("REMOVE FROM COLLECTION?",
+            $"Remove {title} ({cartridge.CartridgeId}) from this PC's collection? Its cached artwork and play statistics are deleted.\nThe floppy itself is not changed: inserting it again adds it back.",
+            new DialogButton("REMOVE", true, () => RemoveFromCollection(cartridge)),
+            new DialogButton("CANCEL", false, () => { }));
+    }
+
+    private void RemoveFromCollection(CachedCartridge cartridge)
+    {
+        if (!_services.Library.Remove(cartridge.CartridgeId))
+        {
+            Dialog.Show("COULD NOT REMOVE", "The cartridge files are in use. Try again in a moment.");
+            return;
+        }
+
+        _cartridgeViewModels.Remove(cartridge.CartridgeId);
+        if (_presentedDrive is null && Game.Cartridge?.CartridgeId == cartridge.CartridgeId)
+            PresentFallback();
+
+        RefreshCartridges();
+        Toast.Show("REMOVED FROM COLLECTION", $"{cartridge.Cartridge.Game.Name} · {cartridge.CartridgeId}");
+    }
+
     private void ReadCartridge()
     {
         _services.Log.Info(Category, "Manual cartridge scan requested");
@@ -501,7 +533,8 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
             .Select(c => new CartridgeCardViewModel(
                 GetCartridgeViewModel(c),
                 FindLoadedSlot(c.CartridgeId)?.Drive,
-                new RelayCommand(() => OpenFromCollection(c))))
+                new RelayCommand(() => OpenFromCollection(c)),
+                new RelayCommand(() => RequestRemove(c))))
             .ToList();
         Cartridges.SetItems(cards);
     }

@@ -99,3 +99,32 @@ public sealed class ConfigurationTests
         Assert.IsFalse(File.Exists(first.BackgroundPath));
     }
 }
+
+[TestClass]
+public sealed class LibraryRemoveTests
+{
+    [TestMethod]
+    public async Task Remove_DeletesCacheAndStats_AndReinsertingAddsItBack()
+    {
+        var paths = new AppPaths(TestPaths.NewTempFolder());
+        using var cartridge = VirtualCartridge.CreateValid();
+        var reader = new CartridgeReader(PhysicalFileSystem.Instance, NullLog.Instance);
+        var library = new CartridgeLibrary(paths, PhysicalFileSystem.Instance, NullLog.Instance);
+        var cached = await library.ImportAsync(await reader.ReadAsync(cartridge.RootPath, CancellationToken.None), null, CancellationToken.None);
+        library.RecordPlay(cached.CartridgeId);
+        var changed = 0;
+        library.Changed += (_, _) => changed++;
+
+        Assert.IsTrue(library.Remove("cp2077-001"));
+
+        Assert.IsEmpty(library.GetAll());
+        Assert.IsFalse(Directory.Exists(cached.Folder));
+        Assert.AreEqual(1, changed);
+        Assert.IsEmpty(new CartridgeLibrary(paths, PhysicalFileSystem.Instance, NullLog.Instance).GetAll());
+        Assert.IsFalse(library.Remove("CP2077-001"), "Removing twice reports nothing removed.");
+
+        await library.ImportAsync(await reader.ReadAsync(cartridge.RootPath, CancellationToken.None), null, CancellationToken.None);
+        var again = library.Find("CP2077-001")!;
+        Assert.AreEqual(0, again.PlayCount, "Statistics start over.");
+    }
+}

@@ -42,6 +42,13 @@ public interface ICartridgeLibrary
     CachedCartridge? Find(string cartridgeId);
 
     void RecordPlay(string cartridgeId);
+
+    /// <summary>
+    /// Forgets a cartridge: deletes its cached files and statistics. The physical disk is not touched;
+    /// inserting it again adds it back.
+    /// </summary>
+    /// <returns>False if the cartridge was not in the library.</returns>
+    bool Remove(string cartridgeId);
 }
 
 public sealed class CartridgeLibrary : ICartridgeLibrary
@@ -150,6 +157,44 @@ public sealed class CartridgeLibrary : ICartridgeLibrary
 
     public CachedCartridge? Find(string cartridgeId) =>
         GetAll().FirstOrDefault(c => string.Equals(c.CartridgeId, cartridgeId, StringComparison.OrdinalIgnoreCase));
+
+    public bool Remove(string cartridgeId)
+    {
+        bool removed;
+        lock (_gate)
+        {
+            var folder = GetFolder(cartridgeId);
+            removed = Directory.Exists(folder);
+            if (removed)
+            {
+                try
+                {
+                    Directory.Delete(folder, recursive: true);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    _log.Warn(Category, "Could not delete cached cartridge files", ("cartridgeId", cartridgeId), ("error", ex.Message));
+                    return false;
+                }
+            }
+
+            if (_database.Cartridges.RemoveAll(c => string.Equals(c.CartridgeId, cartridgeId, StringComparison.OrdinalIgnoreCase)) > 0)
+            {
+                removed = true;
+                _databaseStore.TrySave(_database);
+            }
+
+            _items = null;
+        }
+
+        if (removed)
+        {
+            _log.Info(Category, "Cartridge removed from the collection", ("cartridgeId", cartridgeId));
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        return removed;
+    }
 
     public void RecordPlay(string cartridgeId)
     {

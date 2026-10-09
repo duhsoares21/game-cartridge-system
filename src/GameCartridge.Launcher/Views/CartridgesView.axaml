@@ -74,6 +74,25 @@
       <Setter Property="BorderBrush" Value="#7C9CFF" />
       <Setter Property="Background" Value="#18213A" />
     </Style>
+    <Style Selector="Button.remove">
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Background" Value="#1A212C" />
+      <Setter Property="BorderBrush" Value="#334055" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="Button.card:pointerover Button.remove, Button.remove:focus-visible">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.remove:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#C42B1C" />
+      <Setter Property="BorderBrush" Value="#E0453A" />
+    </Style>
   </UserControl.Styles>
 
   <Grid RowDefinitions="Auto,Auto,*" Margin="34,24,14,0">
@@ -136,6 +155,13 @@
           <DataTemplate x:DataType="vm:CartridgeCardViewModel">
             <Button Classes="card" Classes.active="{Binding IsActive}" Command="{Binding OpenCommand}"
                     AutomationProperties.Name="{Binding Cartridge.Title}" ToolTip.Tip="{Binding Cartridge.Title}">
+              <Button.ContextMenu>
+                <ContextMenu>
+                  <MenuItem Header="Open" Command="{Binding OpenCommand}" />
+                  <MenuItem Header="Remove from collection" Command="{Binding RemoveCommand}" />
+                </ContextMenu>
+              </Button.ContextMenu>
+              <Panel>
               <StackPanel Spacing="0">
                 <views:FloppyView DataContext="{Binding Cartridge}" Width="188" Height="188" HorizontalAlignment="Center" />
                 <TextBlock Text="{Binding Cartridge.TitleUpper}" Margin="2,16,0,0" FontSize="14" FontWeight="Bold" LetterSpacing="1.4"
@@ -168,6 +194,11 @@
                   </StackPanel>
                 </Border>
               </StackPanel>
+              <Button Classes="remove" Command="{Binding RemoveCommand}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                      Margin="0,-10,-8,0" ToolTip.Tip="Remove from collection" AutomationProperties.Name="Remove from collection">
+                <Path Data="{StaticResource CloseIcon}" Stroke="#C9D0DC" StrokeThickness="1.6" Width="10" Height="10" Stretch="Uniform" />
+              </Button>
+              </Panel>
             </Button>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
@@ -194,6 +225,12 @@
               <Button Classes="spine" Command="{Binding OpenCommand}" Background="{Binding Cartridge.FloppyBodyBrush}"
                       BorderBrush="{Binding Cartridge.FloppyEdgeBrush}" ToolTip.Tip="{Binding PlaysText}"
                       AutomationProperties.Name="{Binding Cartridge.Title}">
+                <Button.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Header="Open" Command="{Binding OpenCommand}" />
+                    <MenuItem Header="Remove from collection" Command="{Binding RemoveCommand}" />
+                  </ContextMenu>
+                </Button.ContextMenu>
                 <Grid RowDefinitions="*,Auto">
                   <Border Background="#66000000" Margin="5,6,5,0" CornerRadius="2">
                     <LayoutTransformControl HorizontalAlignment="Center" VerticalAlignment="Center">

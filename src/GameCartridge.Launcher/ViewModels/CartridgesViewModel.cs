@@ -128,7 +128,7 @@ public sealed class CartridgesViewModel : ObservableObject
     }
 }
 
-public sealed class CartridgeCardViewModel(CartridgeViewModel cartridge, string? drive, ICommand open) : ObservableObject
+public sealed class CartridgeCardViewModel(CartridgeViewModel cartridge, string? drive, ICommand open, ICommand? remove = null) : ObservableObject
 {
     public CartridgeViewModel Cartridge { get; } = cartridge;
 
@@ -147,4 +147,7 @@ public sealed class CartridgeCardViewModel(CartridgeViewModel cartridge, string?
     } + (Cartridge.Source.LastPlayedUtc is { } last ? $" · last {last.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture)}" : "");
 
     public ICommand OpenCommand { get; } = open;
+
+    /// <summary>Removes the cartridge from the collection (after confirmation).</summary>
+    public ICommand RemoveCommand { get; } = remove ?? new RelayCommand(() => { });
 }

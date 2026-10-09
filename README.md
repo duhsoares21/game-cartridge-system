@@ -11,7 +11,7 @@ artwork, and **PLAY** opens it on the store where it is installed. The floppy ho
 
 | Executable | Purpose |
 |---|---|
-| `GameCartridge.exe` | Resident launcher. Tabs **Game** and **Cartridges** (floppy grid or shelf, search, sort, play stats). Tray menu: Read Cartridge, Cartridge Writer, Settings, Exit. |
+| `GameCartridge.exe` | Resident launcher. Tabs **Game** and **Cartridges** (floppy grid or shelf, search, sort, play stats, remove from collection). Tray menu: Read Cartridge, Cartridge Writer, Settings, Exit. |
 | `GameCartridge.Writer.exe` | Creates cartridges: form, stores, artwork/sound, numbering, templates, live previews (launcher, floppy, printed label), write + verify, format, export folder/labels. |
 | `GameCartridge.Cli.exe` | `validate`, `inspect`, `list`, `create`, `write`, `label`, `preview`, `watch`. |
 
@@ -57,7 +57,7 @@ Launcher options: `--verbose` (trace logging), `--tray` (start hidden; used by "
 Publish self-contained single-file executables:
 
 ```bash
-dotnet publish src/GameCartridge.Launcher -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/1.1.3
+dotnet publish src/GameCartridge.Launcher -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/1.1.4
 ```
 
 ## Local data

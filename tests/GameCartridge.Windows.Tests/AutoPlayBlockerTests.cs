@@ -22,31 +22,34 @@ public sealed class AutoPlayBlockerTests
     [TestMethod]
     public void Registration_AppearsInTheRunningObjectTable_AndIsRemoved()
     {
+        // A running launcher may already be registered: compare with the baseline instead of expecting zero.
+        var baseline = CountInRunningObjectTable();
         using var blocker = new AutoPlayBlocker(_ => true, NullLog.Instance);
 
         blocker.Register();
         Assert.IsTrue(blocker.IsRegistered);
-        Assert.IsTrue(IsInRunningObjectTable(), "The QueryCancelAutoPlay class moniker should be registered.");
+        Assert.AreEqual(baseline + 1, CountInRunningObjectTable(), "The QueryCancelAutoPlay class moniker should be registered.");
 
         blocker.Unregister();
         Assert.IsFalse(blocker.IsRegistered);
-        Assert.IsFalse(IsInRunningObjectTable());
+        Assert.AreEqual(baseline, CountInRunningObjectTable());
     }
 
-    private static bool IsInRunningObjectTable()
+    private static int CountInRunningObjectTable()
     {
         GetRunningObjectTable(0, out var rot);
         rot.EnumRunning(out var monikers);
         CreateBindCtx(0, out var context);
         var batch = new IMoniker[1];
+        var count = 0;
         while (monikers.Next(1, batch, IntPtr.Zero) == 0)
         {
             batch[0].GetDisplayName(context, null, out var name);
             if (name.Contains("331F1768-05A9-4DDD-B86E-DAE34DDC998A", StringComparison.OrdinalIgnoreCase))
-                return true;
+                count++;
         }
 
-        return false;
+        return count;
     }
 
     [DllImport("ole32.dll")]

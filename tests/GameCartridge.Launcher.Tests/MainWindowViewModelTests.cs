@@ -217,6 +217,29 @@ public sealed class MainWindowViewModelTests
         Assert.AreEqual(Platforms.Epic, h.ViewModel.Game.SelectedOrigin!.Origin.Type);
     });
 
+    [TestMethod]
+    public void RemovingFromCollection_NeedsTheDiskOut_ThenForgetsTheCartridge() => Run(async () =>
+    {
+        using var h = new Harness();
+        await h.InsertAsync("A:", h.CreateCartridge("CP2077-001", "Cyberpunk 2077", "1091500"));
+        var card = h.ViewModel.Cartridges.Items.Single();
+
+        card.RemoveCommand.Execute(null);
+        Assert.AreEqual("CARTRIDGE IN DRIVE", h.ViewModel.Dialog.Title);
+        h.ViewModel.Dialog.Dismiss();
+
+        await h.RemoveAsync("A:");
+        await h.SettleAsync(1900);
+        h.ViewModel.Cartridges.Items.Single().OpenCommand.Execute(null);
+        h.ViewModel.Cartridges.Items.Single().RemoveCommand.Execute(null);
+        Assert.AreEqual("REMOVE FROM COLLECTION?", h.ViewModel.Dialog.Title);
+        h.ViewModel.Dialog.Confirm();
+        await h.SettleAsync();
+
+        Assert.IsTrue(h.ViewModel.Cartridges.IsEmpty);
+        Assert.IsTrue(h.ViewModel.Game.IsEmpty, "The removed cartridge is no longer shown.");
+    });
+
     // ---- harness -------------------------------------------------------------------------------
 
     private sealed class Harness : IDisposable
