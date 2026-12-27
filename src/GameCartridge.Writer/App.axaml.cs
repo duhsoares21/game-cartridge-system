@@ -8,6 +8,7 @@ using GameCartridge.Core.IO;
 using GameCartridge.Core.Launching;
 using GameCartridge.Core.Library;
 using GameCartridge.Core.Logging;
+using GameCartridge.Core.Virtual;
 using GameCartridge.Core.Writing;
 using GameCartridge.Windows.Devices;
 using GameCartridge.Windows.Launchers;
@@ -32,6 +33,9 @@ public partial class App : Application
             var config = new ConfigurationService(paths, _log).Current;
             var drives = new WindowsDriveSpace();
 
+            var virtualCarts = new VirtualCartCatalog(config.GetVirtualCartsFolder(), Path.Combine(Path.GetTempPath(), "gcs-writer-virtual", Guid.NewGuid().ToString("N")), _log);
+            _ = Task.Run(() => virtualCarts.RefreshAsync([])); // Known IDs, for numbering.
+
             var services = new WriterServices(
                 _log,
                 new TemplateStore(paths, _log),
@@ -41,13 +45,14 @@ public partial class App : Application
                 new GameLauncherRegistry([new SteamLauncher(_log), new XboxLauncher(_log), new EpicLauncher(_log), new DirectLauncher(paths, _log)]),
                 () => ListDrives(config.Drives),
                 Path.Combine(Path.GetTempPath(), "gcs-writer", Guid.NewGuid().ToString("N")),
-                Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0");
+                Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0",
+                virtualCarts);
 
             var window = new MainWindow();
             var viewModel = new WriterViewModel(services, window);
             window.DataContext = viewModel;
             desktop.MainWindow = window;
-            desktop.ShutdownRequested += (_, _) => Cleanup(services.StagingRoot);
+            desktop.ShutdownRequested += (_, _) => Cleanup(services.StagingRoot, virtualCarts.CacheFolder);
             _log.Info("Writer", "Writer started", ("version", services.Version));
         }
 
@@ -86,15 +91,18 @@ public partial class App : Application
         return result;
     }
 
-    private void Cleanup(string stagingRoot)
+    private void Cleanup(params string[] temporaryFolders)
     {
-        try
+        foreach (var folder in temporaryFolders)
         {
-            if (Directory.Exists(stagingRoot))
-                Directory.Delete(stagingRoot, recursive: true);
-        }
-        catch (IOException)
-        {
+            try
+            {
+                if (Directory.Exists(folder))
+                    Directory.Delete(folder, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
         }
 
         _log?.Dispose();

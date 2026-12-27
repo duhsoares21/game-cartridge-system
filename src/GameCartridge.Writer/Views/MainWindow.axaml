@@ -81,7 +81,8 @@
           <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
             <Button Classes="outline small" Content="NEW" Command="{Binding NewCommand}" ToolTip.Tip="Start a new cartridge" />
             <Button Classes="outline small" Content="OPEN CARTRIDGE..." Command="{Binding OpenCartridgeCommand}" ToolTip.Tip="Load a cartridge folder or a floppy to edit or copy it" />
-            <ComboBox ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}" MinWidth="200" PlaceholderText="Templates">
+            <Button Classes="outline small" Content="OPEN VIRTUAL..." Command="{Binding OpenVirtualCartCommand}" ToolTip.Tip="Load a .vcart file to edit it or write it to a floppy" />
+            <ComboBox ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}" MinWidth="150" PlaceholderText="Templates">
               <ComboBox.ItemTemplate>
                 <DataTemplate x:DataType="writing:CartridgeTemplate">
                   <TextBlock><Run Text="{Binding Name}" /><Run Text="  " /><Run Text="{Binding IdPrefix}" Foreground="#6C7586" /></TextBlock>
@@ -89,7 +90,7 @@
               </ComboBox.ItemTemplate>
             </ComboBox>
             <Button Classes="outline small" Content="LOAD" Command="{Binding LoadTemplateCommand}" ToolTip.Tip="Load the template and assign the next cartridge number" />
-            <TextBox Text="{Binding TemplateName}" Width="170" Watermark="Template name" />
+            <TextBox Text="{Binding TemplateName}" Width="140" Watermark="Template name" />
             <Button Classes="outline small" Content="SAVE TEMPLATE" Command="{Binding SaveTemplateCommand}" />
             <Button Classes="outline small" Content="DELETE" Command="{Binding DeleteTemplateCommand}" />
           </StackPanel>
@@ -299,12 +300,16 @@
             <!-- Target & write -->
             <Border Grid.Column="2" Classes="panel" Padding="16,12">
               <StackPanel Spacing="10">
-                <TextBlock Classes="field" Text="TARGET DRIVE" Margin="0" />
+                <Button Classes="outline primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding SaveVirtualCartCommand}" Padding="0,12"
+                        ToolTip.Tip="Save as a .vcart file that opens in the launcher with a double-click. No floppy needed">
+                  <TextBlock Text="SAVE VIRTUAL CART" FontSize="14" LetterSpacing="2.4" />
+                </Button>
+                <TextBlock Classes="field" Text="OR WRITE A FLOPPY — TARGET DRIVE" Margin="0,2,0,0" />
                 <Grid ColumnDefinitions="*,8,Auto">
                   <ComboBox ItemsSource="{Binding Drives}" SelectedItem="{Binding SelectedDrive}" HorizontalAlignment="Stretch" PlaceholderText="No removable drive found" />
                   <Button Grid.Column="2" Classes="outline small" Content="REFRESH" Command="{Binding RefreshDrivesCommand}" />
                 </Grid>
-                <Button Classes="outline primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding WriteCommand}" Padding="0,12">
+                <Button Classes="outline" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding WriteCommand}" Padding="0,10">
                   <TextBlock Text="WRITE CARTRIDGE" FontSize="14" LetterSpacing="2.4" />
                 </Button>
                 <Grid ColumnDefinitions="*,8,*,8,*">

@@ -10,6 +10,12 @@ public sealed class AppConfig
     /// <summary>Stop Windows AutoPlay (Explorer windows) for the cartridge drives while the launcher runs.</summary>
     public bool SuppressAutoPlay { get; set; } = true;
 
+    /// <summary>Folder with the virtual carts (<c>.vcart</c>). Null means <c>Documents\Virtual Carts</c>.</summary>
+    public string? VirtualCartsFolder { get; set; }
+
+    public string GetVirtualCartsFolder() => VirtualCartsFolder
+        ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Virtual Carts");
+
     public StartupConfig Startup { get; set; } = new();
 
     public UiConfig Ui { get; set; } = new();
@@ -29,6 +35,7 @@ public sealed class AppConfig
         if (Drives.Count == 0)
             Drives = ["A:", "B:"];
 
+        VirtualCartsFolder = Path.IsPathFullyQualified(VirtualCartsFolder ?? "") ? VirtualCartsFolder : null;
         Startup ??= new StartupConfig();
         Ui ??= new UiConfig();
         Audio ??= new AudioConfig();

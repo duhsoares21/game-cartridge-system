@@ -98,11 +98,18 @@
   <Grid RowDefinitions="Auto,Auto,*" Margin="34,24,14,0">
     <Grid ColumnDefinitions="*,Auto" Margin="0,0,20,0">
       <StackPanel Spacing="6">
-        <TextBlock Text="CARTRIDGE COLLECTION" FontSize="22" FontWeight="Bold" LetterSpacing="3" Foreground="#E8ECF3" />
-        <TextBlock Text="Every cartridge read on this PC. Insert a cartridge to play it." FontSize="13"
+        <TextBlock Text="{Binding Area.Title}" FontSize="22" FontWeight="Bold" LetterSpacing="3" Foreground="#E8ECF3" />
+        <TextBlock Text="{Binding Area.Subtitle}" FontSize="13"
                    Foreground="{StaticResource TextMutedBrush}" />
       </StackPanel>
-      <TextBlock Grid.Column="1" Classes="caption" Text="{Binding CountText}" VerticalAlignment="Bottom" />
+      <StackPanel Grid.Column="1" Spacing="10" VerticalAlignment="Bottom">
+        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" IsVisible="{Binding HasActions}">
+          <Button Classes="chip" Content="NEW..." Command="{Binding Actions.New}" ToolTip.Tip="Create a virtual cart in the Cartridge Writer" />
+          <Button Classes="chip" Content="OPEN FILE..." Command="{Binding Actions.OpenFile}" ToolTip.Tip="Open a virtual cart from any folder" />
+          <Button Classes="chip" Content="SHOW FOLDER" Command="{Binding Actions.OpenFolder}" ToolTip.Tip="Open the virtual carts folder in Explorer" />
+        </StackPanel>
+        <TextBlock Classes="caption" Text="{Binding CountText}" HorizontalAlignment="Right" />
+      </StackPanel>
     </Grid>
 
     <!-- Search, sort and view -->
@@ -129,8 +136,8 @@
           <Path Data="{StaticResource FloppyLabelGeometry}" Stroke="#C9D3E3" StrokeThickness="1.4" StrokeDashArray="4,3" />
         </Canvas>
       </Viewbox>
-      <TextBlock Text="NO CARTRIDGES YET" HorizontalAlignment="Center" FontSize="18" FontWeight="Bold" LetterSpacing="2" Foreground="#C9D0DC" />
-      <TextBlock Text="Cartridges appear here after they are read for the first time." HorizontalAlignment="Center"
+      <TextBlock Text="{Binding Area.EmptyTitle}" HorizontalAlignment="Center" FontSize="18" FontWeight="Bold" LetterSpacing="2" Foreground="#C9D0DC" />
+      <TextBlock Text="{Binding Area.EmptyText}" HorizontalAlignment="Center"
                  FontSize="14" Foreground="{StaticResource TextMutedBrush}" />
     </StackPanel>
 
@@ -158,12 +165,18 @@
               <Button.ContextMenu>
                 <ContextMenu>
                   <MenuItem Header="Open" Command="{Binding OpenCommand}" />
-                  <MenuItem Header="Remove from collection" Command="{Binding RemoveCommand}" />
+                  <MenuItem Header="Create virtual cart" Command="{Binding CreateVirtualCommand}" IsVisible="{Binding CanCreateVirtual}" />
+                  <MenuItem Header="Show in Explorer" Command="{Binding ShowFileCommand}" IsVisible="{Binding CanShowFile}" />
+                  <MenuItem Header="{Binding RemoveText}" Command="{Binding RemoveCommand}" />
                 </ContextMenu>
               </Button.ContextMenu>
               <Panel>
               <StackPanel Spacing="0">
                 <views:FloppyView DataContext="{Binding Cartridge}" Width="188" Height="188" HorizontalAlignment="Center" />
+                <Border IsVisible="{Binding IsVirtual}" Margin="0,12,0,-6" HorizontalAlignment="Left" Padding="8,3" CornerRadius="4"
+                        Background="#18213A" BorderBrush="#7C9CFF" BorderThickness="1">
+                  <TextBlock Text="VIRTUAL CART" FontSize="10" FontWeight="Bold" LetterSpacing="1.2" Foreground="#C5D2FF" />
+                </Border>
                 <TextBlock Text="{Binding Cartridge.TitleUpper}" Margin="2,16,0,0" FontSize="14" FontWeight="Bold" LetterSpacing="1.4"
                            Foreground="#E8ECF3" TextTrimming="CharacterEllipsis" />
                 <TextBlock Text="{Binding Cartridge.CartridgeId}" Margin="2,4,0,0" FontSize="12" LetterSpacing="1.2"
@@ -195,7 +208,7 @@
                 </Border>
               </StackPanel>
               <Button Classes="remove" Command="{Binding RemoveCommand}" HorizontalAlignment="Right" VerticalAlignment="Top"
-                      Margin="0,-10,-8,0" ToolTip.Tip="Remove from collection" AutomationProperties.Name="Remove from collection">
+                      Margin="0,-10,-8,0" ToolTip.Tip="{Binding RemoveText}" AutomationProperties.Name="{Binding RemoveText}">
                 <Path Data="{StaticResource CloseIcon}" Stroke="#C9D0DC" StrokeThickness="1.6" Width="10" Height="10" Stretch="Uniform" />
               </Button>
               </Panel>
@@ -228,7 +241,9 @@
                 <Button.ContextMenu>
                   <ContextMenu>
                     <MenuItem Header="Open" Command="{Binding OpenCommand}" />
-                    <MenuItem Header="Remove from collection" Command="{Binding RemoveCommand}" />
+                    <MenuItem Header="Create virtual cart" Command="{Binding CreateVirtualCommand}" IsVisible="{Binding CanCreateVirtual}" />
+                    <MenuItem Header="Show in Explorer" Command="{Binding ShowFileCommand}" IsVisible="{Binding CanShowFile}" />
+                    <MenuItem Header="{Binding RemoveText}" Command="{Binding RemoveCommand}" />
                   </ContextMenu>
                 </Button.ContextMenu>
                 <Grid RowDefinitions="*,Auto">
@@ -240,7 +255,10 @@
                       <StackPanel Width="200" Spacing="1">
                         <TextBlock Text="{Binding Cartridge.TitleUpper}" FontSize="13" FontWeight="Bold" LetterSpacing="1.2"
                                    Foreground="White" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
-                        <TextBlock Text="{Binding Cartridge.CartridgeId}" FontSize="9" LetterSpacing="1" Foreground="#D6DCE6" HorizontalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6">
+                          <TextBlock Text="{Binding Cartridge.CartridgeId}" FontSize="9" LetterSpacing="1" Foreground="#D6DCE6" />
+                          <TextBlock Text="VIRTUAL" FontSize="9" FontWeight="Bold" LetterSpacing="1" Foreground="White" IsVisible="{Binding IsVirtual}" />
+                        </StackPanel>
                       </StackPanel>
                     </LayoutTransformControl>
                   </Border>

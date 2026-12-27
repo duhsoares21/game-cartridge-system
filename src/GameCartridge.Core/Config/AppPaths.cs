@@ -18,6 +18,9 @@ public sealed class AppPaths(string root)
 
     public string CartridgeCacheFolder => Path.Combine(Root, "cache", "cartridges");
 
+    /// <summary>Unpacked copies of virtual carts. Safe to delete while the launcher is closed.</summary>
+    public string VirtualCartCacheFolder => Path.Combine(Root, "cache", "virtual");
+
     public string LogsFolder => Path.Combine(Root, "logs");
 
     public string TemplatesFolder => Path.Combine(Root, "templates");

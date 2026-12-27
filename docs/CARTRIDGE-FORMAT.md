@@ -218,6 +218,22 @@ GameCartridge.Cli.exe label .Cyberpunk2077 --out .abels
 GameCartridge.Cli.exe preview .Cyberpunk2077
 ```
 
+### Virtual carts (sem disquete)
+
+Um **virtual cart** (`.vcart`) é o cartucho inteiro em um único arquivo, com a mesma pasta `GCART` dentro. Dê dois
+cliques e o jogo abre no launcher; no Explorer, o ícone é um disquete com a cor e o `label` do jogo.
+
+- **No Writer:** preencha o cartucho e clique em **SAVE VIRTUAL CART**. O arquivo vai para `Documentos\Virtual Carts`.
+- **De um cartucho que você já tem:** na aba **Cartridges**, clique com o botão direito e escolha **Create virtual cart**.
+- **Pela linha de comando:**
+
+  ```bash
+  GameCartridge.Cli.exe pack A: --out Starfield.vcart
+  ```
+
+A aba **Virtual Carts** mostra todos. O launcher precisa ter sido aberto uma vez para o Windows reconhecer a extensão.
+O limite de 1,44 MB não vale para virtual carts, mas o de 3 MB por arquivo sim.
+
 ## 5. Testando com o VFD
 
 1. Crie uma imagem de disquete **1,44 MB** formatada em **FAT12**.

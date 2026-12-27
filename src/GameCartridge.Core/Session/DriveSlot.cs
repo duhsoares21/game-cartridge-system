@@ -28,6 +28,16 @@ public sealed record DriveSlot(
     LoadingStep Step,
     double Progress)
 {
+    /// <summary>Name of the slot that holds the open virtual cart. It is not a drive.</summary>
+    public const string VirtualSlot = "VIRTUAL";
+
+    /// <summary>The open <c>.vcart</c> file, or null when this slot is a drive.</summary>
+    public string? VirtualPath { get; init; }
+
+    public bool IsVirtual => VirtualPath is not null;
+
+    public string DisplayName => IsVirtual ? "VIRTUAL CART" : Drive;
+
     public static DriveSlot Empty(string drive) =>
         new(drive, CartridgeState.NoCartridge, Guid.Empty, 0, null, null, LoadingStep.None, 0);
 

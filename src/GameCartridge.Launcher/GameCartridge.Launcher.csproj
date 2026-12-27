@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\GameCartridge.Core\GameCartridge.Core.csproj" />
+    <ProjectReference Include="..\GameCartridge.Production\GameCartridge.Production.csproj" />
     <ProjectReference Include="..\GameCartridge.Windows\GameCartridge.Windows.csproj" />
   </ItemGroup>
 

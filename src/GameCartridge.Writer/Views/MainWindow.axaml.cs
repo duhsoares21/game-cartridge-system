@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using GameCartridge.Windows.Devices;
+using GameCartridge.Windows.Shell;
 using GameCartridge.Writer.ViewModels;
 
 namespace GameCartridge.Writer.Views;
@@ -53,4 +54,22 @@ public partial class MainWindow : Window, IWriterHost
             // Opening Explorer is a convenience only.
         }
     }
+
+    public void PlayVirtualCart(string file)
+    {
+        // The launcher next to the Writer; otherwise whatever is registered for .vcart files.
+        var launcher = Path.Combine(AppContext.BaseDirectory, "GameCartridge.exe");
+        try
+        {
+            Process.Start(File.Exists(launcher)
+                ? new ProcessStartInfo(launcher) { ArgumentList = { file }, UseShellExecute = false }
+                : new ProcessStartInfo(file) { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            OpenFolder(Path.GetDirectoryName(file)!);
+        }
+    }
+
+    public void VirtualCartChanged(string file) => VirtualCartShell.NotifyChanged(file);
 }

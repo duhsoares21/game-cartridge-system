@@ -1,4 +1,4 @@
-using GameCartridge.Core.Devices;
+using System.Diagnostics.CodeAnalysis;
 using GameCartridge.Core.Format;
 using GameCartridge.Core.IO;
 using GameCartridge.Core.Launching;
@@ -20,8 +20,11 @@ internal static class InspectCommands
 
     public static async Task<int> ValidateAsync(string[] args)
     {
-        if (!TryGetPath(args, out var root))
-            return ExitUsage;
+        if (!TryOpen(args, out var source, out var exitCode))
+            return exitCode;
+
+        using var opened = source;
+        var root = source.Root;
 
         var result = await ReadAsync(root);
         PrintIssues(result);
@@ -42,8 +45,11 @@ internal static class InspectCommands
 
     public static async Task<int> InspectAsync(string[] args)
     {
-        if (!TryGetPath(args, out var root))
-            return ExitUsage;
+        if (!TryOpen(args, out var source, out var exitCode))
+            return exitCode;
+
+        using var opened = source;
+        var root = source.Root;
 
         var result = await ReadAsync(root);
         if (!result.IsLoaded)
@@ -81,8 +87,11 @@ internal static class InspectCommands
 
     public static async Task<int> ListAsync(string[] args)
     {
-        if (!TryGetPath(args, out var root))
-            return ExitUsage;
+        if (!TryOpen(args, out var source, out var exitCode))
+            return exitCode;
+
+        using var opened = source;
+        var root = source.Root;
 
         var folder = CartridgeLayout.GetFolder(root);
         if (!Directory.Exists(folder))
@@ -107,17 +116,19 @@ internal static class InspectCommands
     private static async Task<CartridgeReadResult> ReadAsync(string root) =>
         await new CartridgeReader(PhysicalFileSystem.Instance, NullLog.Instance).ReadAsync(root, CancellationToken.None);
 
-    private static bool TryGetPath(string[] args, out string root)
+    private static bool TryOpen(string[] args, [NotNullWhen(true)] out CartridgeSource? source, out int exitCode)
     {
-        root = "";
+        source = null;
+        exitCode = ExitUsage;
         if (args.Length != 1)
         {
-            Console.Error.WriteLine("Expected one argument: a drive (A:) or a cartridge folder.");
+            Console.Error.WriteLine("Expected one argument: a drive (A:), a cartridge folder or a .vcart file.");
             return false;
         }
 
-        root = DriveName.Normalize(args[0]) is { } drive ? DriveName.ToRootPath(drive) : Path.GetFullPath(args[0]);
-        return true;
+        source = CartridgeSource.Open(args[0]);
+        exitCode = ExitInvalid;
+        return source is not null;
     }
 
     private static int ExitCodeFor(CartridgeReadResult result) => result.Status switch

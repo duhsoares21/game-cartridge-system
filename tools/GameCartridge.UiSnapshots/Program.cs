@@ -44,12 +44,15 @@ var library = new CartridgeLibrary(paths, PhysicalFileSystem.Instance, log);
 var monitor = new SnapshotMonitor();
 var inventory = new SnapshotInventory();
 var dispatcher = new AvaloniaUiDispatcher();
+var virtualCarts = new GameCartridge.Core.Virtual.VirtualCartCatalog(Path.Combine(paths.Root, "carts"), paths.VirtualCartCacheFolder, log);
+foreach (var sample in Directory.GetDirectories(samples))
+    Task.Run(() => GameCartridge.Production.VirtualCartBuilder.BuildAsync(sample, Path.Combine(virtualCarts.Folder, Path.GetFileName(sample) + ".vcart"), log)).Wait();
 var sessions = new CartridgeSessionManager(monitor, inventory, new CartridgeReader(PhysicalFileSystem.Instance, log), library,
-    PhysicalFileSystem.Instance, dispatcher, () => config.Drives, log, resolveRoot: inventory.Resolve);
+    PhysicalFileSystem.Instance, dispatcher, () => config.Drives, log, resolveRoot: inventory.Resolve, unpackVirtualCart: virtualCarts.Unpack);
 var launchers = new GameLauncherRegistry([new SnapshotLauncher(), new SnapshotLauncher(Platforms.Xbox)]);
 var launch = new LaunchSession(launchers, library, dispatcher, log, () => TimeSpan.FromSeconds(30), () => TimeSpan.FromSeconds(30));
 var services = new AppServices(config, log, library, sessions, launchers, launch,
-    new CartridgeAudioController(new NullSoundPlayer(), () => config.Audio, log), new SnapshotNotifier(), "1.0.0");
+    new CartridgeAudioController(new NullSoundPlayer(), () => config.Audio, log), new SnapshotNotifier(), "1.0.0", VirtualCarts: virtualCarts);
 
 var viewModel = new MainWindowViewModel(services);
 var window = new MainWindow(viewModel, config, log) { Width = 1168, Height = 820 };
@@ -103,6 +106,15 @@ Capture("05-cartridges");
 viewModel.Cartridges.ShowShelfCommand.Execute(null);
 Capture("05b-shelf");
 viewModel.Cartridges.ShowGridCommand.Execute(null);
+viewModel.ShowVirtualCartsCommand.Execute(null);
+Capture("05c-virtual-carts");
+viewModel.VirtualCarts.Items[0].OpenCommand.Execute(null);
+Pump(1500);
+Capture("05d-virtual-cart-loaded");
+viewModel.ShowCartridgesCommand.Execute(null);
+Capture("05e-cartridges-with-virtual");
+viewModel.Game.EjectCommand!.Execute(null);
+Pump(2500);
 viewModel.ShowGameCommand.Execute(null);
 
 viewModel.Game.PlayCommand.Execute(null);
@@ -136,7 +148,8 @@ var writerServices = new GameCartridge.Writer.ViewModels.WriterServices(
     launchers,
     () => [new GameCartridge.Writer.ViewModels.DriveOption("A:", "A:  Removable · 1.38 MB · 1,423 KB free")],
     Path.Combine(paths.Root, "staging"),
-    "1.0.1");
+    "1.0.1",
+    virtualCarts);
 var writerWindow = new GameCartridge.Writer.Views.MainWindow { Width = 1380, Height = 880 };
 var writer = new GameCartridge.Writer.ViewModels.WriterViewModel(writerServices, writerWindow);
 writerWindow.DataContext = writer;

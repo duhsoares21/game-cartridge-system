@@ -6,7 +6,9 @@ using GameCartridge.Core.Library;
 using GameCartridge.Core.Logging;
 using GameCartridge.Core.Model;
 using GameCartridge.Core.Session;
+using GameCartridge.Core.Virtual;
 using GameCartridge.Launcher.Mvvm;
+using GameCartridge.Production;
 
 namespace GameCartridge.Launcher.ViewModels;
 
@@ -16,6 +18,13 @@ public enum FooterKind
     Busy,
     Ok,
     Error
+}
+
+public enum LauncherTab
+{
+    Game,
+    Cartridges,
+    VirtualCarts
 }
 
 /// <summary>
@@ -30,12 +39,14 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
 
     private readonly AppServices _services;
     private readonly Dictionary<string, CartridgeViewModel> _cartridgeViewModels = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, CartridgeViewModel> _virtualCartViewModels = new(StringComparer.OrdinalIgnoreCase);
     private IWindowHost? _host;
     private IReadOnlyList<DriveSlot> _slots = [];
     private long _lastSequence;
     private string? _presentedDrive;
     private int _removedGeneration;
-    private bool _isGameTab = true;
+    private int _virtualRefreshGeneration;
+    private LauncherTab _tab = LauncherTab.Game;
     private string _footerText = "No cartridge detected";
     private FooterKind _footerKind = FooterKind.Idle;
 
@@ -44,19 +55,27 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
         _services = services;
 
         ReadCartridgeCommand = new RelayCommand(ReadCartridge);
-        ShowGameCommand = new RelayCommand(() => IsGameTab = true);
-        ShowCartridgesCommand = new RelayCommand(() => IsGameTab = false);
+        ShowGameCommand = new RelayCommand(() => Tab = LauncherTab.Game);
+        ShowCartridgesCommand = new RelayCommand(() => Tab = LauncherTab.Cartridges);
+        ShowVirtualCartsCommand = new RelayCommand(() => Tab = LauncherTab.VirtualCarts);
         CancelLaunchCommand = new RelayCommand(() => _services.Launch.Cancel());
         MinimizeCommand = new RelayCommand(() => MinimizeRequested?.Invoke(this, EventArgs.Empty));
 
-        Game = new GameViewModel(new AsyncRelayCommand(PlayAsync), ReadCartridgeCommand);
-        Cartridges = new CartridgesViewModel();
+        Game = new GameViewModel(new AsyncRelayCommand(PlayAsync), ReadCartridgeCommand,
+            HasVirtualCarts ? ShowVirtualCartsCommand : null, new RelayCommand(() => _services.Sessions.EjectVirtualCart()));
+        Cartridges = new CartridgesViewModel(CollectionArea.Cartridges);
+        VirtualCarts = new CartridgesViewModel(CollectionArea.VirtualCarts, new VirtualCartActions(
+            new RelayCommand(NewVirtualCart),
+            new AsyncRelayCommand(PickVirtualCartAsync),
+            new RelayCommand(() => _host?.ShowInExplorer(_services.VirtualCarts!.Folder))));
         Launch = new LaunchViewModel(CancelLaunchCommand, MinimizeCommand);
 
         _services.Sessions.SlotsChanged += OnSlotsChanged;
         _services.Sessions.CartridgeInserted += OnCartridgeInserted;
         _services.Sessions.CartridgeRemoved += OnCartridgeRemoved;
         _services.Library.Changed += OnLibraryChanged;
+        if (_services.VirtualCarts is { } virtualCarts)
+            virtualCarts.Changed += OnVirtualCartsChanged;
         _services.Launch.StateChanged += OnLaunchStateChanged;
         _services.Launch.LaunchFailed += OnLaunchFailed;
     }
@@ -66,6 +85,8 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
     public GameViewModel Game { get; }
 
     public CartridgesViewModel Cartridges { get; }
+
+    public CartridgesViewModel VirtualCarts { get; }
 
     public LaunchViewModel Launch { get; }
 
@@ -79,23 +100,32 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
 
     public ICommand ShowCartridgesCommand { get; }
 
+    public ICommand ShowVirtualCartsCommand { get; }
+
+    /// <summary>False in preview mode, which never touches the real collection.</summary>
+    public bool HasVirtualCarts => _services.VirtualCarts is not null;
+
     public ICommand CancelLaunchCommand { get; }
 
     public ICommand MinimizeCommand { get; }
 
     public string VersionText => $"GCS v{_services.Version}";
 
-    public bool IsGameTab
+    public LauncherTab Tab
     {
-        get => _isGameTab;
+        get => _tab;
         set
         {
-            if (SetProperty(ref _isGameTab, value))
-                OnPropertyChanged(nameof(IsCartridgesTab));
+            if (SetProperty(ref _tab, value))
+                OnPropertiesChanged(nameof(IsGameTab), nameof(IsCartridgesTab), nameof(IsVirtualCartsTab));
         }
     }
 
-    public bool IsCartridgesTab => !IsGameTab;
+    public bool IsGameTab => Tab == LauncherTab.Game;
+
+    public bool IsCartridgesTab => Tab == LauncherTab.Cartridges;
+
+    public bool IsVirtualCartsTab => Tab == LauncherTab.VirtualCarts;
 
     public string FooterText
     {
@@ -126,6 +156,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
     public void Start()
     {
         RefreshCartridges();
+        ReloadVirtualCarts();
         _services.Sessions.Start();
     }
 
@@ -135,6 +166,8 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
         _services.Sessions.CartridgeInserted -= OnCartridgeInserted;
         _services.Sessions.CartridgeRemoved -= OnCartridgeRemoved;
         _services.Library.Changed -= OnLibraryChanged;
+        if (_services.VirtualCarts is { } virtualCarts)
+            virtualCarts.Changed -= OnVirtualCartsChanged;
         _services.Launch.StateChanged -= OnLaunchStateChanged;
         _services.Launch.LaunchFailed -= OnLaunchFailed;
     }
@@ -189,7 +222,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
             // A new disk went in: follow it.
             _lastSequence = newest.Sequence;
             if (!_services.Launch.IsActive)
-                IsGameTab = true;
+                Tab = LauncherTab.Game;
             PresentSlot(newest);
         }
         else if (_presentedDrive is not null)
@@ -245,7 +278,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
         if (launchActive || _host?.IsForeground != true)
         {
             var message = launchActive
-                ? $"{name} was removed from {slot.Drive}. The game keeps running; insert the cartridge to play it again from the launcher."
+                ? $"{name} was removed from {slot.DisplayName}. The game keeps running; insert the cartridge to play it again from the launcher."
                 : $"{name} was removed from {slot.Drive}.";
             if (!_services.Notifier.Show("Cartridge removed", message))
                 Toast.Show("CARTRIDGE REMOVED", message);
@@ -260,7 +293,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
             return;
         }
 
-        Game.ShowRemoved("CARTRIDGE REMOVED");
+        Game.ShowRemoved(slot.IsVirtual ? "VIRTUAL CART EJECTED" : "CARTRIDGE REMOVED");
         _presentedDrive = null;
         UpdateFooter();
         var generation = ++_removedGeneration;
@@ -270,6 +303,17 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
                 PresentFallback();
         }, RemovedScreenTime);
     }
+
+    private void OnVirtualCartsChanged(object? sender, EventArgs e) => Dispatcher.UIThread.Post(() =>
+    {
+        // Copying or saving a file raises several notifications: reload once, after the last one.
+        var generation = ++_virtualRefreshGeneration;
+        DispatcherTimer.RunOnce(() =>
+        {
+            if (generation == _virtualRefreshGeneration)
+                ReloadVirtualCarts();
+        }, TimeSpan.FromMilliseconds(400));
+    });
 
     private void OnLibraryChanged(object? sender, EventArgs e) => Dispatcher.UIThread.Post(RefreshCartridges);
 
@@ -287,6 +331,13 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
 
         if (match is null)
         {
+            if (shown.Source.IsVirtual)
+            {
+                Dialog.Show("VIRTUAL CART NOT FOUND",
+                    $"The virtual cart of {shown.Title} is no longer at {shown.Source.VirtualPath}.\nOpen the file from its new place, or insert the {shown.Title} cartridge.");
+                return;
+            }
+
             if (loaded.Count == 0)
             {
                 Dialog.Show("INSERT CARTRIDGE", $"Insert the {shown.Title} cartridge to play.");
@@ -296,7 +347,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
             var other = loaded.MaxBy(s => s.Sequence)!;
             var otherName = other.Cartridge!.Cartridge.Game.Name;
             Dialog.Show("DIFFERENT CARTRIDGE INSERTED",
-                $"The cartridge in {other.Drive} is {otherName}, not {shown.Title}.\nInsert the {shown.Title} cartridge, or play the game on the inserted disk.",
+                $"The cartridge in {other.DisplayName} is {otherName}, not {shown.Title}.\nInsert the {shown.Title} cartridge, or play the game on the inserted disk.",
                 new DialogButton($"PLAY {otherName.ToUpperInvariant()}", true, () =>
                 {
                     PresentSlot(other);
@@ -395,7 +446,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
         else if (slot.IsLoaded)
         {
             var vm = GetCartridgeViewModel(slot.Cartridge!);
-            Game.ShowLoaded(vm, slot.Drive, BuildOrigins(vm));
+            Game.ShowLoaded(vm, slot.DisplayName, BuildOrigins(vm), slot.IsVirtual);
             if (!_services.Launch.IsActive)
                 _services.Audio.Present(slot.Cartridge, inserted: true, newInsertion: false);
         }
@@ -439,13 +490,128 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
 
     private void OpenFromCollection(CachedCartridge cartridge)
     {
-        IsGameTab = true;
-        PresentCached(cartridge);
+        Tab = LauncherTab.Game;
+        if (FindLoadedSlot(cartridge.CartridgeId) is null && FindVirtualCart(cartridge) is { } file)
+            OpenVirtualCart(file);
+        else
+            PresentCached(cartridge);
     }
+
+    // ---- virtual carts ----
+
+    /// <summary>Opens a <c>.vcart</c> file (double-click in Explorer, Virtual Carts tab, collection).</summary>
+    public void OpenVirtualCart(string path)
+    {
+        // Opening the cart that is already open only shows it; the file is not read again.
+        if (_slots.FirstOrDefault(s => s.IsVirtual && s.IsLoaded) is { } slot && SamePath(slot.VirtualPath, path) && File.Exists(path))
+        {
+            if (!_services.Launch.IsActive)
+                Tab = LauncherTab.Game;
+            PresentSlot(slot);
+            return;
+        }
+
+        _services.Sessions.OpenVirtualCart(path);
+    }
+
+    public void ShowWriterNotFound() => Toast.Show("WRITER NOT FOUND", "GameCartridge.Writer.exe is not next to the launcher.");
+
+    private void NewVirtualCart()
+    {
+        if (_host?.OpenWriter() != true)
+            ShowWriterNotFound();
+    }
+
+    private async Task PickVirtualCartAsync()
+    {
+        if (_host is not null && await _host.PickVirtualCartAsync() is { } file)
+            OpenVirtualCart(file);
+    }
+
+    /// <summary>The cart's own file, or another virtual cart of the same cartridge (moved file, or a disk that has one).</summary>
+    private string? FindVirtualCart(CachedCartridge cartridge) =>
+        File.Exists(cartridge.VirtualPath)
+            ? cartridge.VirtualPath
+            : _services.VirtualCarts?.Items.FirstOrDefault(v => v.Cartridge.CartridgeId.Equals(cartridge.CartridgeId, StringComparison.OrdinalIgnoreCase) && File.Exists(v.Path))?.Path;
+
+    private async void ReloadVirtualCarts()
+    {
+        if (_services.VirtualCarts is not { } catalog)
+            return;
+
+        try
+        {
+            var opened = _services.Library.GetAll().Select(c => c.VirtualPath).OfType<string>().ToList();
+            await Task.Run(() => catalog.RefreshAsync(opened));
+            RefreshCartridges();
+        }
+        catch (Exception ex)
+        {
+            _services.Log.Error(Category, "Could not list the virtual carts", ex);
+        }
+    }
+
+    private async Task CreateVirtualCartAsync(CachedCartridge cartridge, bool overwrite = false)
+    {
+        var name = cartridge.Cartridge.Game.Name;
+        var target = _services.VirtualCarts!.GetPathFor(name, cartridge.CartridgeId);
+        if (File.Exists(target) && !overwrite)
+        {
+            Dialog.Show("REPLACE VIRTUAL CART?", $"{Path.GetFileName(target)} already exists.",
+                new DialogButton("REPLACE", true, () => _ = CreateVirtualCartAsync(cartridge, overwrite: true)),
+                new DialogButton("CANCEL", false, () => { }));
+            return;
+        }
+
+        try
+        {
+            var result = await Task.Run(() => VirtualCartBuilder.BuildAsync(cartridge.Folder, target, _services.Log));
+            if (!result.IsLoaded)
+            {
+                Dialog.Show("COULD NOT CREATE", string.Join("\n", result.Errors.Select(e => e.Message)));
+                return;
+            }
+        }
+        catch (Exception ex) when (VirtualCartCatalog.IsFileProblem(ex))
+        {
+            _services.Log.Error(Category, "Could not create the virtual cart", ex);
+            Dialog.Show("COULD NOT CREATE", ex.Message);
+            return;
+        }
+
+        _host?.VirtualCartChanged(target);
+        Tab = LauncherTab.VirtualCarts;
+        Toast.Show("VIRTUAL CART CREATED", target);
+        ReloadVirtualCarts();
+    }
+
+    private void RequestDelete(VirtualCart cart)
+    {
+        Dialog.Show("DELETE VIRTUAL CART?", $"Move {Path.GetFileName(cart.Path)} to the Recycle Bin?\nThe game stays in the Cartridges tab.",
+            new DialogButton("DELETE", true, () =>
+            {
+                if (_slots.Any(s => SamePath(s.VirtualPath, cart.Path)))
+                    _services.Sessions.EjectVirtualCart();
+                if (_host?.Recycle(cart.Path) != true)
+                    Dialog.Show("COULD NOT DELETE", $"{cart.Path} is in use or protected.");
+                ReloadVirtualCarts();
+            }),
+            new DialogButton("CANCEL", false, () => { }));
+    }
+
+    private static bool SamePath(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     private void RequestRemove(CachedCartridge cartridge)
     {
         var title = cartridge.Cartridge.Game.Name;
+        if (FindLoadedSlot(cartridge.CartridgeId) is { IsVirtual: true })
+        {
+            Dialog.Show("VIRTUAL CART OPEN", $"{title} ({cartridge.CartridgeId}) is open. Eject it first, then remove it from the collection.",
+                new DialogButton("EJECT", true, () => _services.Sessions.EjectVirtualCart()),
+                new DialogButton("CANCEL", false, () => { }));
+            return;
+        }
+
         if (FindLoadedSlot(cartridge.CartridgeId) is { } slot)
         {
             Dialog.Show("CARTRIDGE IN DRIVE",
@@ -454,7 +620,8 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
         }
 
         Dialog.Show("REMOVE FROM COLLECTION?",
-            $"Remove {title} ({cartridge.CartridgeId}) from this PC's collection? Its cached artwork and play statistics are deleted.\nThe floppy itself is not changed: inserting it again adds it back.",
+            $"Remove {title} ({cartridge.CartridgeId}) from this PC's collection? Its cached artwork and play statistics are deleted.\n" +
+            (cartridge.IsVirtual ? "The virtual cart file is not deleted: opening it again adds it back." : "The floppy itself is not changed: inserting it again adds it back."),
             new DialogButton("REMOVE", true, () => RemoveFromCollection(cartridge)),
             new DialogButton("CANCEL", false, () => { }));
     }
@@ -487,16 +654,21 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
     private DriveSlot? FindLoadedSlot(string cartridgeId) =>
         _slots.FirstOrDefault(s => s.IsLoaded && string.Equals(s.Cartridge!.CartridgeId, cartridgeId, StringComparison.OrdinalIgnoreCase));
 
-    private CartridgeViewModel GetCartridgeViewModel(CachedCartridge cartridge)
+    private CartridgeViewModel GetCartridgeViewModel(CachedCartridge cartridge) =>
+        GetViewModel(_cartridgeViewModels, cartridge.CartridgeId, cartridge);
+
+    /// <summary>Reuses the view model (and its decoded images) while nothing it shows has changed.</summary>
+    private CartridgeViewModel GetViewModel(Dictionary<string, CartridgeViewModel> cache, string key, CachedCartridge cartridge)
     {
-        if (_cartridgeViewModels.TryGetValue(cartridge.CartridgeId, out var existing) &&
+        if (cache.TryGetValue(key, out var existing) &&
+            existing.Source.VirtualPath == cartridge.VirtualPath &&
             existing.Source.ContentVersion == cartridge.ContentVersion &&
             existing.Source.PlayCount == cartridge.PlayCount &&
             existing.Source.LastPlayedUtc == cartridge.LastPlayedUtc)
             return existing;
 
         var created = new CartridgeViewModel(cartridge, _services.Log);
-        _cartridgeViewModels[cartridge.CartridgeId] = created;
+        cache[key] = created;
         return created;
     }
 
@@ -515,28 +687,53 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
             .OrderBy(s => s.Drive)
             .Select(s => new DriveChipViewModel(
                 s.Drive,
-                s.IsLoaded ? s.Cartridge!.Cartridge.Game.Name.ToUpperInvariant() : s.IsBusy ? "READING..." : "UNKNOWN DISK",
+                s.IsLoaded ? s.Cartridge!.Cartridge.Game.Name.ToUpperInvariant() : s.IsBusy ? "READING..." : s.IsVirtual ? "UNKNOWN FILE" : "UNKNOWN DISK",
                 s.Drive == _presentedDrive,
                 new RelayCommand(() =>
                 {
                     var current = _slots.FirstOrDefault(x => x.Drive == s.Drive);
                     if (current is not null)
                         PresentSlot(current);
-                })))
+                }),
+                compact: _slots.Count > 2))
             .ToList();
         Game.SetDrives(chips);
     }
 
     private void RefreshCartridges()
     {
-        var cards = _services.Library.GetAll()
+        var known = _services.Library.GetAll();
+        var cards = known
             .Select(c => new CartridgeCardViewModel(
                 GetCartridgeViewModel(c),
-                FindLoadedSlot(c.CartridgeId)?.Drive,
+                FindLoadedSlot(c.CartridgeId),
                 new RelayCommand(() => OpenFromCollection(c)),
-                new RelayCommand(() => RequestRemove(c))))
+                new RelayCommand(() => RequestRemove(c)))
+            {
+                CreateVirtualCommand = HasVirtualCarts && FindVirtualCart(c) is null ? new AsyncRelayCommand(() => CreateVirtualCartAsync(c)) : null,
+                ShowFileCommand = File.Exists(c.VirtualPath) ? new RelayCommand(() => _host?.ShowInExplorer(c.VirtualPath!)) : null
+            })
             .ToList();
         Cartridges.SetItems(cards);
+
+        if (_services.VirtualCarts is not { } catalog)
+            return;
+
+        VirtualCarts.SetItems(catalog.Items.Select(v =>
+        {
+            // Statistics belong to the cartridge, wherever it was played from.
+            var seen = known.FirstOrDefault(c => string.Equals(c.CartridgeId, v.Cartridge.CartridgeId, StringComparison.OrdinalIgnoreCase));
+            var source = seen is null ? v.Cartridge : v.Cartridge with { LastSeenUtc = seen.LastSeenUtc, PlayCount = seen.PlayCount, LastPlayedUtc = seen.LastPlayedUtc };
+            return new CartridgeCardViewModel(
+                GetViewModel(_virtualCartViewModels, v.Path, source),
+                _slots.FirstOrDefault(s => s.IsLoaded && SamePath(s.VirtualPath, v.Path)),
+                new RelayCommand(() => OpenVirtualCart(v.Path)),
+                new RelayCommand(() => RequestDelete(v)))
+            {
+                ShowFileCommand = new RelayCommand(() => _host?.ShowInExplorer(v.Path)),
+                RemoveText = "Delete virtual cart"
+            };
+        }));
     }
 
     private void UpdateFooter()
@@ -547,10 +744,10 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
 
         (FooterText, FooterKind) = (busy, presented, anyLoaded) switch
         {
-            ({ } b, _, _) => ($"Reading cartridge in {b.Drive}", FooterKind.Busy),
-            (_, { State: CartridgeState.Error } e, _) => ($"Invalid disk in {e.Drive}", FooterKind.Error),
-            (_, { IsLoaded: true } p, _) => ($"Cartridge connected  ·  {p.Drive}  ·  valid structure", FooterKind.Ok),
-            (_, _, { } l) => ($"Cartridge connected  ·  {l.Drive}", FooterKind.Ok),
+            ({ } b, _, _) => (b.IsVirtual ? "Opening virtual cart" : $"Reading cartridge in {b.Drive}", FooterKind.Busy),
+            (_, { State: CartridgeState.Error } e, _) => (e.IsVirtual ? "Invalid virtual cart" : $"Invalid disk in {e.Drive}", FooterKind.Error),
+            (_, { IsLoaded: true } p, _) => ($"Cartridge connected  ·  {p.DisplayName}  ·  valid structure", FooterKind.Ok),
+            (_, _, { } l) => ($"Cartridge connected  ·  {l.DisplayName}", FooterKind.Ok),
             _ when _slots.Any(s => s.State == CartridgeState.Error) => ("Invalid disk inserted", FooterKind.Error),
             _ => ("No cartridge detected", FooterKind.Idle)
         };

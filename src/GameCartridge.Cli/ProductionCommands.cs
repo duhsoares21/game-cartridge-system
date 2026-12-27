@@ -6,6 +6,7 @@ using GameCartridge.Core.IO;
 using GameCartridge.Core.Logging;
 using GameCartridge.Core.Model;
 using GameCartridge.Core.Reading;
+using GameCartridge.Core.Virtual;
 using GameCartridge.Core.Writing;
 using GameCartridge.Production;
 using GameCartridge.Windows.Devices;
@@ -87,12 +88,15 @@ internal static class ProductionCommands
         var overwrite = args.Contains("--overwrite");
         if (positional.Count != 2)
         {
-            Console.Error.WriteLine("Usage: write <target A:> <cartridge folder> [--overwrite]");
+            Console.Error.WriteLine("Usage: write <target A:> <cartridge folder | .vcart> [--overwrite]");
             return InspectCommands.ExitUsage;
         }
 
         var target = DriveName.Normalize(positional[0]) is { } drive ? DriveName.ToRootPath(drive) : Path.GetFullPath(positional[0]);
-        var source = Path.GetFullPath(positional[1]);
+        using var opened = CartridgeSource.Open(positional[1]);
+        if (opened is null)
+            return InspectCommands.ExitInvalid;
+        var source = opened.Root;
 
         // Same validation as the GUI Writer: read the folder, re-stage it into a clean temp folder.
         var read = await new CartridgeReader(PhysicalFileSystem.Instance, NullLog.Instance).ReadAsync(source, CancellationToken.None);
@@ -128,6 +132,57 @@ internal static class ProductionCommands
         return result.Success ? InspectCommands.ExitValid : InspectCommands.ExitIoError;
     }
 
+    /// <summary>gcartridge pack ./Cyberpunk2077|A: [--out "Cyberpunk 2077.vcart"] [--overwrite]</summary>
+    public static async Task<int> PackAsync(string[] args)
+    {
+        string? input = null, output = null;
+        var overwrite = false;
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (args[i] == "--out" && i + 1 < args.Length)
+                output = Path.GetFullPath(args[++i]);
+            else if (args[i] == "--overwrite")
+                overwrite = true;
+            else
+                input = args[i];
+        }
+
+        if (input is null || (output is not null && !VirtualCartFile.HasExtension(output)))
+        {
+            Console.Error.WriteLine("Usage: pack <cartridge folder | A:> [--out <file.vcart>] [--overwrite]");
+            return InspectCommands.ExitUsage;
+        }
+
+        using var source = CartridgeSource.Open(input);
+        if (source is null)
+            return InspectCommands.ExitInvalid;
+
+        var read = await new CartridgeReader(PhysicalFileSystem.Instance, NullLog.Instance).ReadAsync(source.Root, CancellationToken.None);
+        output ??= Path.Combine(Directory.GetCurrentDirectory(), (read.Cartridge?.CartridgeId ?? "cartridge") + VirtualCartFile.Extension);
+        if (read.IsLoaded && File.Exists(output) && !overwrite)
+        {
+            Console.Error.WriteLine($"{output} already exists. Re-run with --overwrite to replace it.");
+            return InspectCommands.ExitInvalid;
+        }
+
+        try
+        {
+            var result = await VirtualCartBuilder.BuildAsync(source.Root, output, NullLog.Instance);
+            foreach (var error in result.Errors)
+                Console.WriteLine($"  ERROR {error.Field ?? ""} {error.Message}");
+            if (!result.IsLoaded)
+                return InspectCommands.ExitInvalid;
+        }
+        catch (Exception ex) when (VirtualCartCatalog.IsFileProblem(ex))
+        {
+            Console.Error.WriteLine(ex.Message);
+            return InspectCommands.ExitIoError;
+        }
+
+        Console.WriteLine($"PACKED {output} ({new FileInfo(output).Length / 1024.0:0.0} KB)");
+        return InspectCommands.ExitValid;
+    }
+
     /// <summary>gcartridge label ./Cyberpunk2077|A: [--out ./labels] [--dpi 600]</summary>
     public static async Task<int> LabelAsync(string[] args)
     {
@@ -145,11 +200,14 @@ internal static class ProductionCommands
         positional.RemoveAll(p => p == output || p == dpi.ToString(CultureInfo.InvariantCulture));
         if (positional.Count < 1)
         {
-            Console.Error.WriteLine("Usage: label <cartridge folder | A:> [--out folder] [--dpi 600]");
+            Console.Error.WriteLine("Usage: label <cartridge folder | A: | .vcart> [--out folder] [--dpi 600]");
             return InspectCommands.ExitUsage;
         }
 
-        var root = DriveName.Normalize(positional[0]) is { } drive ? DriveName.ToRootPath(drive) : Path.GetFullPath(positional[0]);
+        using var opened = CartridgeSource.Open(positional[0]);
+        if (opened is null)
+            return InspectCommands.ExitInvalid;
+        var root = opened.Root;
         var read = await new CartridgeReader(PhysicalFileSystem.Instance, NullLog.Instance).ReadAsync(root, CancellationToken.None);
         if (!read.IsLoaded)
         {

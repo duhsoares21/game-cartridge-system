@@ -12,9 +12,9 @@ internal static class Program
         if (Infrastructure.PreviewMode.GetFolder(args) is not null)
             return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args, Avalonia.Controls.ShutdownMode.OnExplicitShutdown);
 
-        using var instance = SingleInstance.Acquire();
+        using var instance = SingleInstance.Acquire(Core.Virtual.VirtualCartFile.FindArgument(args));
         if (!instance.IsFirstInstance)
-            return 0; // The running launcher was asked to come forward.
+            return 0; // The running launcher was asked to come forward (and to open the virtual cart).
 
         App.Instance = instance;
         return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args, Avalonia.Controls.ShutdownMode.OnExplicitShutdown);

@@ -104,3 +104,27 @@ bounded period (checks at 0.3, 0.9, 2, 4 and 7 s). Other windows are never touch
 Mounting a disk produces several arrival notifications (volume broadcast and shell, often twice). Arrivals
 for a drive within 6 s after its cartridge loaded are ignored without reading the disk; later re-checks only
 refresh the UI when the cartridge files changed (content version of the cache manifest).
+
+## 11. Virtual Carts (amends SPEC-002, SPEC-007, SPEC-010, SPEC-011)
+
+A virtual cart is a cartridge in one file. It does not emulate a floppy or a drive: the launcher reads it directly.
+
+- **File** (`.vcart`, format 1): an ICO image, then `GCSVCART`, the format version and the ZIP length (both
+  `uint32`, little-endian), then a ZIP with `GCART/cartridge.json` and the files it references. `cartridge.json`
+  is the same as on a floppy (format 1) and passes the same validation. The 1.44 MB budget does not apply; the
+  limit of 3 MB per asset does.
+- **Icon**: the ICO is a floppy in the cartridge colour with the `label` image as sticker. Because the file starts as
+  a valid icon, `DefaultIcon = %1` makes Explorer show it for each file, without a shell extension.
+- **File type**: the launcher registers `.vcart` for the current user (`HKCU\Software\Classes`) at every start, so the
+  association follows the executable that ran last. A second start hands the file to the running launcher through a
+  named pipe.
+- **Security**: the content is untrusted. Only safe relative paths inside `GCART` are unpacked, with limits on file
+  count and real unpacked size. Nothing in the file is executed.
+- **Session**: an open virtual cart is a slot (`VIRTUAL`) next to the drives, with the same states, sounds and launch
+  rules. Only one is open at a time; opening another replaces it silently. **Eject** closes it.
+- **Virtual Carts tab**: carts in `Documents\Virtual Carts` (and subfolders, watched for changes) plus carts opened
+  from elsewhere. Deleting one moves the file to the Recycle Bin.
+- **Cartridges tab**: opened virtual carts appear there marked **VIRTUAL CART**. Opening one inserts it, so Play
+  works at once. Any cartridge in the collection can be saved as a virtual cart from its context menu.
+- **Writer**: **Save Virtual Cart** is the primary action; writing a floppy comes second. **CLI**: `pack`, and
+  `validate`, `inspect`, `list`, `label` and `write` accept `.vcart` files.

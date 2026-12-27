@@ -1,9 +1,12 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using GameCartridge.Core.Config;
 using GameCartridge.Core.Logging;
+using GameCartridge.Core.Virtual;
 using GameCartridge.Launcher.ViewModels;
 using GameCartridge.Windows.Shell;
 
@@ -40,8 +43,8 @@ public partial class MainWindow : Window, IWindowHost
         viewModel.MinimizeRequested += (_, _) => WindowState = WindowState.Minimized;
         viewModel.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(MainWindowViewModel.IsGameTab))
-                FadeIn(viewModel.IsGameTab ? GameTab : CartridgesTab, 180);
+            if (e.PropertyName == nameof(MainWindowViewModel.Tab))
+                FadeIn(viewModel.Tab switch { LauncherTab.Game => GameTab, LauncherTab.VirtualCarts => VirtualCartsTab, _ => CartridgesTab }, 180);
         };
         LaunchScreen.PropertyChanged += (_, e) =>
         {
@@ -82,6 +85,44 @@ public partial class MainWindow : Window, IWindowHost
             FileTypeFilter = [new FilePickerFileType("Programs") { Patterns = ["*.exe"] }]
         });
         return files.FirstOrDefault()?.TryGetLocalPath();
+    }
+
+    public async Task<string?> PickVirtualCartAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Open a virtual cart",
+            AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType("Virtual carts") { Patterns = ["*" + VirtualCartFile.Extension] }]
+        });
+        return files.FirstOrDefault()?.TryGetLocalPath();
+    }
+
+    public void ShowInExplorer(string path)
+    {
+        try
+        {
+            // Explorer needs its own syntax here: /select,"path" (paths cannot contain quotes).
+            Process.Start(new ProcessStartInfo("explorer.exe", File.Exists(path) ? $"/select,\"{path}\"" : $"\"{path}\""));
+        }
+        catch (Win32Exception ex)
+        {
+            _log?.Warn("Window", "Could not open Explorer", ("error", ex.Message));
+        }
+    }
+
+    public bool Recycle(string file) => VirtualCartShell.Recycle(file);
+
+    public void VirtualCartChanged(string file) => VirtualCartShell.NotifyChanged(file);
+
+    public bool OpenWriter()
+    {
+        var writer = Path.Combine(AppContext.BaseDirectory, "GameCartridge.Writer.exe");
+        if (!File.Exists(writer))
+            return false;
+
+        Process.Start(new ProcessStartInfo(writer) { UseShellExecute = false });
+        return true;
     }
 
     public void SaveWindowSize()

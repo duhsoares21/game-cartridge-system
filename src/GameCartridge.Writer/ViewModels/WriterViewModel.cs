@@ -8,6 +8,7 @@ using GameCartridge.Core.Library;
 using GameCartridge.Core.Logging;
 using GameCartridge.Core.Model;
 using GameCartridge.Core.Reading;
+using GameCartridge.Core.Virtual;
 using GameCartridge.Core.IO;
 using GameCartridge.Core.Writing;
 using GameCartridge.Launcher.Mvvm;
@@ -27,6 +28,12 @@ public interface IWriterHost
     string FormatDrive(string drive);
 
     void OpenFolder(string path);
+
+    /// <summary>Opens a virtual cart in the launcher.</summary>
+    void PlayVirtualCart(string file) { }
+
+    /// <summary>Tells Explorer that a virtual cart was created or replaced.</summary>
+    void VirtualCartChanged(string file) { }
 }
 
 public sealed record WriterServices(
@@ -38,7 +45,8 @@ public sealed record WriterServices(
     IGameLauncherRegistry Launchers,
     Func<IReadOnlyList<DriveOption>> Drives,
     string StagingRoot,
-    string Version);
+    string Version,
+    VirtualCartCatalog VirtualCarts);
 
 public enum PreviewKind
 {
@@ -113,6 +121,8 @@ public sealed class WriterViewModel : ObservableObject
         ExportFolderCommand = new AsyncRelayCommand(ExportFolderAsync);
         ExportLabelsCommand = new AsyncRelayCommand(ExportLabelsAsync);
         OpenCartridgeCommand = new AsyncRelayCommand(OpenCartridgeAsync);
+        OpenVirtualCartCommand = new AsyncRelayCommand(OpenVirtualCartAsync);
+        SaveVirtualCartCommand = new AsyncRelayCommand(SaveVirtualCartAsync);
         NewCommand = new RelayCommand(Reset);
         LoadTemplateCommand = new RelayCommand(LoadTemplate, () => SelectedTemplate is not null);
         SaveTemplateCommand = new RelayCommand(SaveTemplate);
@@ -241,6 +251,8 @@ public sealed class WriterViewModel : ObservableObject
 
     public ICommand OpenCartridgeCommand { get; }
 
+    public ICommand OpenVirtualCartCommand { get; }
+
     public ICommand NewCommand { get; }
 
     // ---- validation & preview ----
@@ -298,6 +310,9 @@ public sealed class WriterViewModel : ObservableObject
     public ICommand RefreshDrivesCommand { get; }
 
     public ICommand WriteCommand { get; }
+
+    /// <summary>Saves the cartridge as a <c>.vcart</c> file in the virtual carts folder. No floppy needed.</summary>
+    public ICommand SaveVirtualCartCommand { get; }
 
     public ICommand FormatCommand { get; }
 
@@ -412,7 +427,8 @@ public sealed class WriterViewModel : ObservableObject
 
     private void AssignNextNumber()
     {
-        var known = _services.Library.GetAll().Select(c => c.CartridgeId).Concat(_writtenIds);
+        var known = _services.Library.GetAll().Select(c => c.CartridgeId)
+            .Concat(_services.VirtualCarts.Items.Select(v => v.Cartridge.CartridgeId)).Concat(_writtenIds);
         CartridgeId = CartridgeNumbering.Next(string.IsNullOrWhiteSpace(IdPrefix) ? CartridgeNumbering.SuggestPrefix(Name) : IdPrefix, known);
     }
 
@@ -631,6 +647,54 @@ public sealed class WriterViewModel : ObservableObject
             new DialogButton("DONE", false, () => { }));
     }
 
+    private async Task SaveVirtualCartAsync()
+    {
+        await ValidateNowAsync();
+        if (_staged is not { IsValid: true } staged)
+        {
+            Dialog.Show("CARTRIDGE NOT READY", "Fix the errors listed under Validation before saving.");
+            return;
+        }
+
+        var cartridge = staged.Validation.Cartridge!;
+        var target = _services.VirtualCarts.GetPathFor(cartridge.Game.Name, cartridge.CartridgeId);
+        if (File.Exists(target))
+        {
+            Dialog.Show("REPLACE VIRTUAL CART?", $"{target} already exists.",
+                new DialogButton("REPLACE", true, () => _ = SaveVirtualCartConfirmedAsync(staged, target)),
+                new DialogButton("CANCEL", false, () => { }));
+            return;
+        }
+
+        await SaveVirtualCartConfirmedAsync(staged, target);
+    }
+
+    private async Task SaveVirtualCartConfirmedAsync(StagedCartridge staged, string target)
+    {
+        try
+        {
+            var result = await Task.Run(() => VirtualCartBuilder.BuildAsync(staged.Root, target, _services.Log));
+            if (!result.IsLoaded)
+            {
+                Dialog.Show("SAVE FAILED", string.Join("\n", result.Errors.Select(e => e.Message)));
+                return;
+            }
+        }
+        catch (Exception ex) when (VirtualCartCatalog.IsFileProblem(ex))
+        {
+            _services.Log.Error(Category, "Could not save the virtual cart", ex);
+            Dialog.Show("SAVE FAILED", ex.Message);
+            return;
+        }
+
+        _writtenIds.Add(staged.Validation.Cartridge!.CartridgeId);
+        _host.VirtualCartChanged(target);
+        Dialog.Show("VIRTUAL CART READY", $"Saved to {target}\nDouble-click it, or open it in the launcher's Virtual Carts tab.",
+            new DialogButton("OPEN IN LAUNCHER", true, () => _host.PlayVirtualCart(target)),
+            new DialogButton("SHOW FOLDER", false, () => _host.OpenFolder(Path.GetDirectoryName(target)!)),
+            new DialogButton("DONE", false, () => { }));
+    }
+
     private void Format()
     {
         if (SelectedDrive is not { } drive)
@@ -694,9 +758,28 @@ public sealed class WriterViewModel : ObservableObject
     private async Task OpenCartridgeAsync()
     {
         var folder = await _host.PickFolderAsync("Choose a cartridge folder or a floppy drive (it must contain GCART)");
-        if (folder is null)
+        if (folder is not null)
+            await LoadCartridgeAsync(folder);
+    }
+
+    private async Task OpenVirtualCartAsync()
+    {
+        var file = await _host.PickFileAsync("Choose a virtual cart to edit", ["*" + VirtualCartFile.Extension]);
+        if (file is null)
             return;
 
+        try
+        {
+            await LoadCartridgeAsync(await Task.Run(() => _services.VirtualCarts.Unpack(file)));
+        }
+        catch (Exception ex) when (VirtualCartCatalog.IsFileProblem(ex))
+        {
+            Dialog.Show("UNABLE TO OPEN VIRTUAL CART", ex.Message);
+        }
+    }
+
+    private async Task LoadCartridgeAsync(string folder)
+    {
         var read = await new CartridgeReader(PhysicalFileSystem.Instance, _services.Log).ReadAsync(folder, CancellationToken.None);
         if (read.Cartridge is null)
         {

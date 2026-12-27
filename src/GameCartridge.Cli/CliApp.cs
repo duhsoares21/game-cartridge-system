@@ -28,6 +28,7 @@ internal static class CliApp
             "list" => await InspectCommands.ListAsync(args[1..]),
             "create" => await ProductionCommands.CreateAsync(args[1..]),
             "write" => await ProductionCommands.WriteAsync(args[1..]),
+            "pack" => await ProductionCommands.PackAsync(args[1..]),
             "label" => await ProductionCommands.LabelAsync(args[1..]),
             "preview" => ProductionCommands.Preview(args[1..]),
             _ => Unknown(args[0])
@@ -51,17 +52,19 @@ internal static class CliApp
                   --banner <file> --label <file> --logo <file> [--background <file>] [--sound <file> --sound-mode sfx|bgm]
                   [--cartridge <ID>] [--accent #RRGGBB] [--description ..] [--release YYYY-MM-DD] --out <folder>
                   Builds and validates a virtual cartridge folder.
-              GameCartridge.Cli write <A:> <folder> [--overwrite]
+              GameCartridge.Cli write <A:> <folder | file.vcart> [--overwrite]
                   Writes a cartridge folder to a disk and verifies every file (same checks as the Writer).
-              GameCartridge.Cli label <folder | A:> [--out <folder>] [--dpi 600]
+              GameCartridge.Cli pack <folder | A:> [--out <file.vcart>] [--overwrite]
+                  Saves a cartridge as a virtual cart: one file with its own icon, opened with a double-click.
+              GameCartridge.Cli label <folder | A: | file.vcart> [--out <folder>] [--dpi 600]
                   Renders print-ready front and spine labels (PNG + PDF with crop marks).
               GameCartridge.Cli preview <folder>
                   Opens the launcher showing the cartridge, without physical media.
-              GameCartridge.Cli validate <A: | folder>
+              GameCartridge.Cli validate <A: | folder | file.vcart>
                   Validates a cartridge. Exit codes: 0 valid, 1 invalid, 2 unsupported, 3 I/O error.
-              GameCartridge.Cli inspect <A: | folder>
+              GameCartridge.Cli inspect <A: | folder | file.vcart>
                   Prints the cartridge metadata.
-              GameCartridge.Cli list <A: | folder>
+              GameCartridge.Cli list <A: | folder | file.vcart>
                   Lists the GCART files with sizes, then the metadata.
               GameCartridge.Cli watch [--drives A:,B:] [--launch] [--verbose]
                   Listens for cartridge insertion/removal (no polling) and prints what it reads.

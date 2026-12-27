@@ -135,16 +135,19 @@
         </Viewbox>
         <TextBlock Text="INSERT A GAME CARTRIDGE" Margin="0,46,0,0" HorizontalAlignment="Center"
                    FontSize="38" FontWeight="Bold" LetterSpacing="2.4" Foreground="#D9DFEA" />
-        <TextBlock Text="Insert a floppy disk to load a game" Margin="0,18,0,0" HorizontalAlignment="Center"
+        <TextBlock Text="Insert a floppy disk, or open a virtual cart, to load a game" Margin="0,18,0,0" HorizontalAlignment="Center"
                    FontSize="19" Foreground="{StaticResource TextSecondaryBrush}" />
         <Rectangle Width="128" Height="1" Fill="#4A5568" Margin="0,22,0,0" HorizontalAlignment="Center" />
-        <Button Classes="outline" Margin="0,30,0,0" HorizontalAlignment="Center" Command="{Binding ReadCartridgeCommand}">
-          <StackPanel Orientation="Horizontal" Spacing="10">
-            <Path Data="{StaticResource RefreshIcon}" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.6"
-                  Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" />
-            <TextBlock Text="READ CARTRIDGE" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
+        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,30,0,0" HorizontalAlignment="Center">
+          <Button Classes="outline" Command="{Binding ReadCartridgeCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Path Data="{StaticResource RefreshIcon}" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.6"
+                    Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" />
+              <TextBlock Text="READ CARTRIDGE" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="outline" Command="{Binding ShowVirtualCartsCommand}" IsVisible="{Binding HasVirtualCarts}" Content="VIRTUAL CARTS" />
+        </StackPanel>
       </StackPanel>
     </Panel>
 
@@ -279,6 +282,8 @@
                        Foreground="{Binding Cartridge.AccentBrush}" IsVisible="{Binding IsInserted}" />
             <TextBlock Text="{Binding StatusText}" FontSize="12" FontWeight="SemiBold" LetterSpacing="1.6" VerticalAlignment="Center"
                        Foreground="{StaticResource TextMutedBrush}" IsVisible="{Binding !IsInserted}" />
+            <Button Classes="chip" Content="EJECT" Command="{Binding EjectCommand}" IsVisible="{Binding IsVirtual}"
+                    ToolTip.Tip="Close this virtual cart" />
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center"
                       DataContext="{Binding $parent[UserControl].((vm:GameViewModel)DataContext)}" x:DataType="vm:GameViewModel">
@@ -299,8 +304,8 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:DriveChipViewModel">
                 <Button Classes="chip" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}"
-                        ToolTip.Tip="Show the cartridge in this drive">
-                  <TextBlock>
+                        ToolTip.Tip="{Binding FullTitle}">
+                  <TextBlock MaxWidth="170" TextTrimming="CharacterEllipsis">
                     <Run Text="{Binding Drive}" FontWeight="Bold" /><Run Text="  " /><Run Text="{Binding Title}" />
                   </TextBlock>
                 </Button>

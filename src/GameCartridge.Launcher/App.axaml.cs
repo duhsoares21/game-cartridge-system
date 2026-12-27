@@ -12,6 +12,7 @@ using GameCartridge.Core.Library;
 using GameCartridge.Core.Logging;
 using GameCartridge.Core.Reading;
 using GameCartridge.Core.Session;
+using GameCartridge.Core.Virtual;
 using GameCartridge.Launcher.Infrastructure;
 using GameCartridge.Launcher.ViewModels;
 using GameCartridge.Launcher.Views;
@@ -31,6 +32,7 @@ public partial class App : Application
     private CartridgeSessionManager? _sessions;
     private ISoundPlayer? _sound;
     private AutoPlayBlocker? _autoPlay;
+    private VirtualCartCatalog? _virtualCarts;
     private MainWindowViewModel? _viewModel;
     private MainWindow? _window;
     private bool _shuttingDown;
@@ -63,7 +65,15 @@ public partial class App : Application
                 _viewModel.Toast.Show("PREVIEW MODE", "This is a preview of a cartridge folder. Play shows the launch screen but does not start the game.");
             }
 
-            Instance?.ListenForActivation(() => Dispatcher.UIThread.Post(() => _window.BringToFront()));
+            if (!_isPreview && VirtualCartFile.FindArgument(StartupArgs) is { } cart)
+                _viewModel.OpenVirtualCart(cart);
+
+            Instance?.ListenForActivation(file => Dispatcher.UIThread.Post(() =>
+            {
+                _window.BringToFront();
+                if (VirtualCartFile.HasExtension(file))
+                    _viewModel.OpenVirtualCart(file!);
+            }));
             desktop.ShutdownRequested += (_, _) => Cleanup();
 
             services.Log.Info(Category, "Launcher started", ("version", services.Version), ("drives", string.Join(",", _config.Current.Drives)), ("tray", startInTray));
@@ -108,9 +118,11 @@ public partial class App : Application
         }
         else
         {
+            _virtualCarts = new VirtualCartCatalog(config.GetVirtualCartsFolder(), paths.VirtualCartCacheFolder, log);
+            _virtualCarts.Watch();
             _sessions = new CartridgeSessionManager(
                 new WindowsDeviceMonitor(log), new WindowsDriveInventory(), reader, library, fileSystem,
-                dispatcher, () => config.Drives, log);
+                dispatcher, () => config.Drives, log, unpackVirtualCart: _virtualCarts.Unpack);
         }
 
         IGameLauncher[] stores = [new SteamLauncher(log), new XboxLauncher(log), new EpicLauncher(log), new DirectLauncher(paths, log)];
@@ -132,9 +144,12 @@ public partial class App : Application
         var notifier = new WindowsNotifier(new ToastNotifier(log, "Game Cartridge System", ExtractIcon(paths, log)));
 
         if (preview is null && Environment.ProcessPath is { } exe)
+        {
             AutoStart.Apply(config.Startup.LaunchAtLogin, exe, log);
+            VirtualCartShell.Register(exe, log);
+        }
 
-        return new AppServices(config, log, library, _sessions, launchers, launch, audio, notifier, version, new DirectGamesStore(paths, log));
+        return new AppServices(config, log, library, _sessions, launchers, launch, audio, notifier, version, new DirectGamesStore(paths, log), _virtualCarts);
     }
 
     /// <summary>
@@ -149,7 +164,7 @@ public partial class App : Application
 
         sessions.SlotsChanged += (_, slots) =>
         {
-            foreach (var slot in slots)
+            foreach (var slot in slots.Where(s => !s.IsVirtual))
             {
                 if (seen.TryGetValue(slot.Drive, out var insertion) && insertion == slot.InsertionId)
                     continue;
@@ -202,6 +217,7 @@ public partial class App : Application
         _log?.Info(Category, "Launcher shutting down");
         _autoPlay?.Dispose();
         _sessions?.Dispose();
+        _virtualCarts?.Dispose();
         _sound?.Dispose();
         _viewModel?.Dispose();
         _window?.SaveWindowSize();
@@ -243,15 +259,11 @@ public partial class App : Application
 
     private void OnTrayWriter(object? sender, EventArgs e)
     {
-        var writer = Path.Combine(AppContext.BaseDirectory, "GameCartridge.Writer.exe");
-        if (!File.Exists(writer))
-        {
-            _viewModel?.Toast.Show("WRITER NOT FOUND", "GameCartridge.Writer.exe is not next to the launcher.");
-            _window?.BringToFront();
+        if (_window is null || _window.OpenWriter())
             return;
-        }
 
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(writer) { UseShellExecute = false });
+        _viewModel?.ShowWriterNotFound();
+        _window.BringToFront();
     }
 
     private void OnTrayReadCartridge(object? sender, EventArgs e)

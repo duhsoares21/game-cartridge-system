@@ -24,6 +24,11 @@ public sealed record CachedCartridge(
     string ContentVersion = "")
 {
     public string CartridgeId => Cartridge.CartridgeId;
+
+    /// <summary>The <c>.vcart</c> file this cartridge was last opened from, or null if it only came from disks.</summary>
+    public string? VirtualPath { get; init; }
+
+    public bool IsVirtual => VirtualPath is not null;
 }
 
 public interface ICartridgeLibrary
@@ -136,6 +141,7 @@ public sealed class CartridgeLibrary : ICartridgeLibrary
 
             record.GameName = cartridge.Game.Name;
             record.LastSeen = now;
+            record.VirtualPath = result.VirtualPath ?? record.VirtualPath;
             _databaseStore.TrySave(_database);
 
             item = Build(cartridge, folder, record, newManifest.Version());
@@ -281,7 +287,7 @@ public sealed class CartridgeLibrary : ICartridgeLibrary
             record.LastSeen,
             record.PlayCount,
             record.LastPlayed,
-            contentVersion);
+            contentVersion) { VirtualPath = record.VirtualPath };
     }
 
     private static void RemoveStaleFiles(string gcart, CacheManifest manifest)
@@ -343,6 +349,8 @@ public sealed class CartridgeRecord
     public string CartridgeId { get; set; } = "";
 
     public string? GameName { get; set; }
+
+    public string? VirtualPath { get; set; }
 
     public DateTime FirstSeen { get; set; }
 

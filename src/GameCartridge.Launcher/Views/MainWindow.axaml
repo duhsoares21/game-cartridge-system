@@ -74,6 +74,14 @@
               <TextBlock Text="CARTRIDGES" LetterSpacing="1.8" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
+          <Button Classes="tab" Classes.selected="{Binding IsVirtualCartsTab}" Command="{Binding ShowVirtualCartsCommand}" IsVisible="{Binding HasVirtualCarts}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Viewbox Width="14" Height="14" VerticalAlignment="Center">
+                <Path Data="{StaticResource FloppyBodyGeometry}" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="9" StrokeDashArray="1.6,1" />
+              </Viewbox>
+              <TextBlock Text="VIRTUAL CARTS" LetterSpacing="1.8" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
         </StackPanel>
       </Border>
 
@@ -84,6 +92,9 @@
         </Panel>
         <Panel x:Name="CartridgesTab" IsVisible="{Binding IsCartridgesTab}">
           <views:CartridgesView DataContext="{Binding Cartridges}" />
+        </Panel>
+        <Panel x:Name="VirtualCartsTab" IsVisible="{Binding IsVirtualCartsTab}">
+          <views:CartridgesView DataContext="{Binding VirtualCarts}" />
         </Panel>
       </Panel>
 

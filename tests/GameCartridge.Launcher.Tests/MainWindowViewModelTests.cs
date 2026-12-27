@@ -240,6 +240,79 @@ public sealed class MainWindowViewModelTests
         Assert.IsTrue(h.ViewModel.Game.IsEmpty, "The removed cartridge is no longer shown.");
     });
 
+    [TestMethod]
+    public void VirtualCart_CreatedFromTheCollection_PlaysWithoutTheDisk() => Run(async () =>
+    {
+        using var h = new Harness();
+        await h.InsertAsync("A:", h.CreateCartridge("CP2077-001", "Cyberpunk 2077", "1091500"));
+        await h.RemoveAsync("A:");
+        await h.SettleAsync(1900);
+
+        var card = h.ViewModel.Cartridges.Items.Single();
+        Assert.IsFalse(card.IsVirtual);
+        card.CreateVirtualCommand!.Execute(null);
+        await h.WaitAsync(() => h.ViewModel.VirtualCarts.Items.Count == 1);
+        Assert.IsTrue(h.ViewModel.IsVirtualCartsTab);
+        Assert.IsTrue(File.Exists(Path.Combine(h.VirtualCarts.Folder, "Cyberpunk 2077.vcart")));
+
+        h.ViewModel.VirtualCarts.Items.Single().OpenCommand.Execute(null);
+        await h.WaitAsync(() => h.ViewModel.Game.IsVirtual);
+        Assert.IsTrue(h.ViewModel.IsGameTab);
+        Assert.IsTrue(h.ViewModel.Game.IsPlayReady);
+        Assert.IsTrue(h.ViewModel.VirtualCarts.Items.Single().IsActive);
+        Assert.IsTrue(h.ViewModel.Cartridges.Items.Single().IsVirtual, "It is marked in the recent cartridges.");
+
+        h.ViewModel.Game.PlayCommand.Execute(null);
+        await h.SettleAsync();
+        Assert.AreEqual(LaunchState.Countdown, h.Launch.Current.State);
+    });
+
+    [TestMethod]
+    public void VirtualCart_IsReopenedFromTheCollection_UntilItsFileIsGone() => Run(async () =>
+    {
+        using var h = new Harness();
+        var file = Path.Combine(h.Root, "elsewhere", "game.vcart");
+        await Production.VirtualCartBuilder.BuildAsync(h.CreateCartridge("CP2077-001", "Cyberpunk 2077", "1091500"), file, NullLog.Instance);
+
+        h.ViewModel.OpenVirtualCart(file);
+        await h.WaitAsync(() => h.ViewModel.Game.IsVirtual);
+        Assert.AreEqual(1, h.Host.BroughtToFront);
+
+        h.ViewModel.Game.EjectCommand!.Execute(null);
+        await h.SettleAsync(1900);
+        Assert.IsTrue(h.ViewModel.Game.IsEmpty);
+
+        h.ViewModel.Cartridges.Items.Single().OpenCommand.Execute(null);
+        await h.WaitAsync(() => h.ViewModel.Game.IsVirtual);
+        h.ViewModel.Game.EjectCommand.Execute(null);
+        await h.SettleAsync(1900);
+
+        File.Delete(file);
+        h.ViewModel.Cartridges.Items.Single().OpenCommand.Execute(null);
+        h.ViewModel.Game.PlayCommand.Execute(null);
+        await h.SettleAsync();
+        Assert.AreEqual("VIRTUAL CART NOT FOUND", h.ViewModel.Dialog.Title);
+    });
+
+    [TestMethod]
+    public void VirtualCart_Deleted_LeavesTheTabButStaysInTheCollection() => Run(async () =>
+    {
+        using var h = new Harness();
+        var file = Path.Combine(h.VirtualCarts.Folder, "game.vcart");
+        await Production.VirtualCartBuilder.BuildAsync(h.CreateCartridge("CP2077-001", "Cyberpunk 2077", "1091500"), file, NullLog.Instance);
+        await h.WaitAsync(() => h.ViewModel.VirtualCarts.Items.Count == 1); // Found by the folder watcher.
+        h.ViewModel.OpenVirtualCart(file);
+        await h.WaitAsync(() => h.ViewModel.Game.IsVirtual);
+
+        h.ViewModel.VirtualCarts.Items.Single().RemoveCommand.Execute(null);
+        h.ViewModel.Dialog.Confirm();
+        await h.WaitAsync(() => h.ViewModel.VirtualCarts.IsEmpty);
+
+        Assert.IsFalse(File.Exists(file));
+        Assert.IsFalse(h.ViewModel.Game.IsVirtual && h.ViewModel.Game.IsLoaded);
+        Assert.HasCount(1, h.ViewModel.Cartridges.Items);
+    });
+
     // ---- harness -------------------------------------------------------------------------------
 
     private sealed class Harness : IDisposable
@@ -251,6 +324,7 @@ public sealed class MainWindowViewModelTests
         public readonly TestLauncher Epic = new(Platforms.Epic);
         public readonly TestNotifier Notifier = new();
         public readonly TestHost Host = new();
+        public readonly GameCartridge.Core.Virtual.VirtualCartCatalog VirtualCarts;
         public readonly CartridgeSessionManager Sessions;
         public readonly LaunchSession Launch;
         public readonly MainWindowViewModel ViewModel;
@@ -261,12 +335,15 @@ public sealed class MainWindowViewModelTests
             var config = new AppConfig().Normalize();
             var library = new CartridgeLibrary(new AppPaths(Path.Combine(Root, "app")), PhysicalFileSystem.Instance, log);
             var dispatcher = new AvaloniaUiDispatcher();
+            VirtualCarts = new GameCartridge.Core.Virtual.VirtualCartCatalog(Path.Combine(Root, "carts"), Path.Combine(Root, "cache"), log);
+            VirtualCarts.Watch();
             Sessions = new CartridgeSessionManager(Monitor, Inventory, new CartridgeReader(PhysicalFileSystem.Instance, log, delay: (_, _) => Task.CompletedTask),
-                library, PhysicalFileSystem.Instance, dispatcher, () => config.Drives, log, delay: (_, _) => Task.CompletedTask, resolveRoot: Inventory.Resolve);
+                library, PhysicalFileSystem.Instance, dispatcher, () => config.Drives, log, delay: (_, _) => Task.CompletedTask, resolveRoot: Inventory.Resolve,
+                unpackVirtualCart: VirtualCarts.Unpack);
             var launchers = new GameLauncherRegistry([Launcher, Epic]);
             Launch = new LaunchSession(launchers, library, dispatcher, log, () => TimeSpan.FromSeconds(countdownSeconds), () => TimeSpan.FromSeconds(30));
             var services = new AppServices(config, log, library, Sessions, launchers, Launch,
-                new CartridgeAudioController(new NullSoundPlayer(), () => config.Audio, log), Notifier, "1.0.0");
+                new CartridgeAudioController(new NullSoundPlayer(), () => config.Audio, log), Notifier, "1.0.0", VirtualCarts: VirtualCarts);
 
             ViewModel = new MainWindowViewModel(services);
             ViewModel.Attach(Host);
@@ -320,8 +397,19 @@ public sealed class MainWindowViewModelTests
                 await Task.Delay(10);
         }
 
+        public async Task WaitAsync(Func<bool> condition)
+        {
+            var until = DateTime.UtcNow.AddSeconds(8);
+            while (!condition())
+            {
+                Assert.IsLessThan(until, DateTime.UtcNow, "Timed out.");
+                await Task.Delay(10);
+            }
+        }
+
         public void Dispose()
         {
+            VirtualCarts.Dispose();
             ViewModel.Dispose();
             Sessions.Dispose();
             try { Directory.Delete(Root, true); } catch (IOException) { }
@@ -384,5 +472,11 @@ public sealed class MainWindowViewModelTests
         public int BroughtToFront;
         public bool IsForeground => true;
         public void BringToFront() => BroughtToFront++;
+
+        public bool Recycle(string file)
+        {
+            File.Delete(file);
+            return true;
+        }
     }
 }

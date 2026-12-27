@@ -37,6 +37,9 @@ public sealed record CartridgeReadResult(
     IReadOnlyList<CartridgeIssue> Issues,
     IReadOnlyList<CartridgeAsset> Assets)
 {
+    /// <summary>The <c>.vcart</c> file this cartridge was read from, or null for a disk or folder.</summary>
+    public string? VirtualPath { get; init; }
+
     public bool IsLoaded => Status == CartridgeStatus.Loaded && Cartridge is not null;
 
     public CartridgeErrorCode ErrorCode =>

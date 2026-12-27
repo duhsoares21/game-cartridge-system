@@ -33,15 +33,27 @@ public sealed class GameViewModel : ObservableObject
     private OriginOptionViewModel? _selectedOrigin;
     private bool _isLaunching;
 
-    public GameViewModel(ICommand play, ICommand readCartridge)
+    private bool _isVirtual;
+
+    public GameViewModel(ICommand play, ICommand readCartridge, ICommand? showVirtualCarts = null, ICommand? eject = null)
     {
         PlayCommand = play;
         ReadCartridgeCommand = readCartridge;
+        ShowVirtualCartsCommand = showVirtualCarts;
+        EjectCommand = eject;
     }
 
     public ICommand PlayCommand { get; }
 
     public ICommand ReadCartridgeCommand { get; }
+
+    /// <summary>Null when virtual carts are not available (previews).</summary>
+    public ICommand? ShowVirtualCartsCommand { get; }
+
+    public bool HasVirtualCarts => ShowVirtualCartsCommand is not null;
+
+    /// <summary>Closes the open virtual cart.</summary>
+    public ICommand? EjectCommand { get; }
 
     public ObservableCollection<DriveChipViewModel> Drives { get; } = [];
 
@@ -140,6 +152,13 @@ public sealed class GameViewModel : ObservableObject
 
     public bool IsInserted => PresentedDrive is not null;
 
+    /// <summary>The presented cartridge is an open virtual cart, not a disk.</summary>
+    public bool IsVirtual
+    {
+        get => _isVirtual;
+        private set => SetProperty(ref _isVirtual, value);
+    }
+
     public string StatusText => IsInserted ? $"LOADED  ·  {PresentedDrive}" : "NOT INSERTED";
 
     public string CenterText => IsInserted ? "CARTRIDGE READY" : "INSERT CARTRIDGE TO PLAY";
@@ -202,7 +221,7 @@ public sealed class GameViewModel : ObservableObject
 
     public void ShowReading(DriveSlot slot)
     {
-        ReadingDrive = slot.Drive;
+        ReadingDrive = slot.DisplayName;
         ReadingStep = slot.Step switch
         {
             LoadingStep.Detecting => "Detecting media...",
@@ -220,12 +239,12 @@ public sealed class GameViewModel : ObservableObject
     public void ShowError(DriveSlot slot)
     {
         var code = slot.Failure?.ErrorCode ?? Core.Format.CartridgeErrorCode.InvalidJson;
-        var (title, message) = CartridgeMessages.Describe(code);
+        var (title, message) = slot.IsVirtual ? CartridgeMessages.DescribeVirtual(code) : CartridgeMessages.Describe(code);
         ErrorTitle = title;
         ErrorMessage = message;
         ErrorDetail = slot.Failure is null
             ? null
-            : $"Drive {slot.Drive}\n" + string.Join("\n", slot.Failure.Issues.Select(i =>
+            : (slot.VirtualPath ?? $"Drive {slot.Drive}") + "\n" + string.Join("\n", slot.Failure.Issues.Select(i =>
                 $"{(i.Severity == Core.Format.IssueSeverity.Error ? "Error" : "Warning")} {i.Code}{(i.Field is null ? "" : $" [{i.Field}]")}: {i.Message}"));
         Cartridge = null;
         PresentedDrive = null;
@@ -239,8 +258,9 @@ public sealed class GameViewModel : ObservableObject
         Screen = GameScreen.Removed;
     }
 
-    public void ShowLoaded(CartridgeViewModel cartridge, string? drive, IReadOnlyList<OriginOptionViewModel> origins)
+    public void ShowLoaded(CartridgeViewModel cartridge, string? drive, IReadOnlyList<OriginOptionViewModel> origins, bool isVirtual = false)
     {
+        IsVirtual = isVirtual;
         var changed = Cartridge != cartridge;
         Cartridge = cartridge;
         PresentedDrive = drive;
@@ -274,11 +294,14 @@ public sealed class GameViewModel : ObservableObject
     }
 }
 
-public sealed class DriveChipViewModel(string drive, string title, bool isSelected, ICommand select) : ObservableObject
+public sealed class DriveChipViewModel(string drive, string title, bool isSelected, ICommand select, bool compact = false) : ObservableObject
 {
     public string Drive { get; } = drive;
 
-    public string Title { get; } = title;
+    /// <summary>Empty when there is only room for the drive name.</summary>
+    public string Title { get; } = compact ? "" : title;
+
+    public string FullTitle { get; } = title;
 
     public bool IsSelected { get; } = isSelected;
 

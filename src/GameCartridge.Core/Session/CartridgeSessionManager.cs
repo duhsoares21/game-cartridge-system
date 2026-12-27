@@ -4,6 +4,7 @@ using GameCartridge.Core.IO;
 using GameCartridge.Core.Library;
 using GameCartridge.Core.Logging;
 using GameCartridge.Core.Reading;
+using GameCartridge.Core.Virtual;
 
 namespace GameCartridge.Core.Session;
 
@@ -29,6 +30,7 @@ public sealed class CartridgeSessionManager : IDisposable
     private readonly ILog _log;
     private readonly Func<TimeSpan, CancellationToken, Task> _delay;
     private readonly Func<string, string> _resolveRoot;
+    private readonly Func<string, string> _unpackVirtualCart;
     private readonly SerialQueue _queue;
 
     // Owned by the queue.
@@ -54,8 +56,10 @@ public sealed class CartridgeSessionManager : IDisposable
         ILog log,
         Func<TimeSpan, CancellationToken, Task>? delay = null,
         Func<string, string>? resolveRoot = null,
-        TimeSpan? duplicateArrivalWindow = null)
+        TimeSpan? duplicateArrivalWindow = null,
+        Func<string, string>? unpackVirtualCart = null)
     {
+        _unpackVirtualCart = unpackVirtualCart ?? (_ => throw new NotSupportedException("Virtual carts are not available."));
         _resolveRoot = resolveRoot ?? DriveName.ToRootPath;
         _duplicateArrivalWindow = duplicateArrivalWindow ?? TimeSpan.FromSeconds(6);
         _monitor = monitor;
@@ -98,6 +102,11 @@ public sealed class CartridgeSessionManager : IDisposable
 
     /// <summary>"Read Cartridge": re-checks every eligible drive once.</summary>
     public void RequestScan() => Reconcile(DeviceEventSource.Manual);
+
+    /// <summary>Opens a <c>.vcart</c> file as if it were inserted. It replaces the virtual cart that was open.</summary>
+    public void OpenVirtualCart(string path) => _queue.Enqueue(() => HandleVirtualCart(path));
+
+    public void EjectVirtualCart() => _queue.Enqueue(() => ApplyRemoval(DriveSlot.VirtualSlot, DeviceEventSource.Manual));
 
     /// <summary>Completes when every queued event and media operation has finished. For tests.</summary>
     public async Task WhenIdleAsync()
@@ -214,6 +223,30 @@ public sealed class CartridgeSessionManager : IDisposable
         StartRead(drive, insertion, quiet: false, waitForReady);
     }
 
+    private void HandleVirtualCart(string path)
+    {
+        const string name = DriveSlot.VirtualSlot;
+        CancelRead(name);
+
+        // The previous virtual cart leaves silently: the user is changing carts, not removing one.
+        if (GetSlot(name).State != CartridgeState.NoCartridge)
+        {
+            Transition(GetSlot(name), CartridgeState.Removing, s => s, publish: false);
+            Transition(GetSlot(name), CartridgeState.NoCartridge, _ => DriveSlot.Empty(name), publish: false);
+        }
+
+        var insertion = Guid.NewGuid();
+        _log.Info(Category, "Virtual cart opened", ("file", path), ("insertion", insertion));
+        if (Transition(GetSlot(name), CartridgeState.Detecting, s => s with
+            {
+                InsertionId = insertion,
+                Sequence = ++_sequence,
+                Step = LoadingStep.Detecting,
+                VirtualPath = path
+            }))
+            StartRead(name, insertion, quiet: false, waitForReady: false);
+    }
+
     private void HandleRemovalNotification(string drive, DeviceEventSource source)
     {
         if (!IsEligible(drive))
@@ -278,6 +311,7 @@ public sealed class CartridgeSessionManager : IDisposable
         var cts = new CancellationTokenSource();
         _reads[drive] = cts;
         var token = cts.Token;
+        var virtualPath = GetSlot(drive).VirtualPath;
 
         // Only the latest read of a drive may change its slot; older completions are dropped.
         void Post(Action action) => _queue.Enqueue(() =>
@@ -288,7 +322,22 @@ public sealed class CartridgeSessionManager : IDisposable
 
         RunBackground(async () =>
         {
-            var root = _resolveRoot(drive);
+            string root;
+            try
+            {
+                root = virtualPath is null ? _resolveRoot(drive) : _unpackVirtualCart(virtualPath);
+            }
+            catch (Exception ex) when (virtualPath is not null && VirtualCartCatalog.IsFileProblem(ex))
+            {
+                var code = ex switch
+                {
+                    InvalidDataException => CartridgeErrorCode.NotACartridge,
+                    NotSupportedException => CartridgeErrorCode.UnsupportedVersion,
+                    _ => CartridgeErrorCode.ReadError
+                };
+                Post(() => CompleteFailure(drive, insertion, quiet, CartridgeReadResult.Failed(virtualPath, CartridgeIssue.Error(code, ex.Message))));
+                return;
+            }
 
             if (waitForReady && !await WaitUntilReadyAsync(drive, token))
             {
@@ -298,7 +347,7 @@ public sealed class CartridgeSessionManager : IDisposable
             }
 
             var progress = new InlineProgress<ReadStage>(stage => Post(() => UpdateLoading(drive, insertion, quiet, stage)));
-            var result = await _reader.ReadAsync(root, token, progress);
+            var result = await _reader.ReadAsync(root, token, progress) with { VirtualPath = virtualPath };
 
             if (!result.IsLoaded)
             {
