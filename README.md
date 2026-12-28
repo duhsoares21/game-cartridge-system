@@ -7,6 +7,7 @@ artwork, and **PLAY** opens it on the store where it is installed. The floppy ho
 No floppy drive? A **virtual cart** (`.vcart`) holds the same data in one file: double-click it and the game opens
 in the launcher. In Explorer its icon is a floppy with the colour and label of the game.
 
+- Overview of everything it does (in Portuguese): [`docs/SOBRE.md`](docs/SOBRE.md)
 - Specifications: [`Specs/`](Specs/README.md) — `SPEC-015` records the latest product decisions.
 - How to build a cartridge disk: [`docs/CARTRIDGE-FORMAT.md`](docs/CARTRIDGE-FORMAT.md)
 
@@ -94,3 +95,8 @@ Not implemented (optional in SPEC-001): screenshots, achievements, animated artw
 installer.
 
 Store logos (Steam, Xbox, Epic Games) are vector paths from [Simple Icons](https://simpleicons.org) (CC0); the logos are trademarks of their owners and are used only to identify the store a game launches from.
+
+## License
+
+[MIT](LICENSE) © 2026 Eduardo Soares. Game and store names, logos and artwork, including those in the mock-ups in
+`Assets/`, belong to their owners and are not covered by the license.
